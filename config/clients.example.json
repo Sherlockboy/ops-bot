@@ -1,0 +1,12 @@
+[
+  {
+    "slug": "acme",
+    "name": "Acme Corp",
+    "linear_teams": ["ACME"],
+    "sentry": ["acme/api", "acme/web"],
+    "repos": ["github:acme/api", "gitlab:acme/frontend"],
+    "drive_folder": "GOOGLE_DRIVE_FOLDER_ID",
+    "senders": ["Jane Doe", "@acme_cto"],
+    "context": "Laravel 11 API + Vue 3 SPA on AWS. 'Merchant' means a shop owner; 'order' means a customer purchase."
+  }
+]

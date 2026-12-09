@@ -1,0 +1,27 @@
+[
+  {
+    "name": "linear",
+    "url": "https://mcp.linear.app/mcp",
+    "auth": { "type": "bearer", "secret": "LINEAR_API_KEY" }
+  },
+  {
+    "name": "sentry",
+    "url": "https://mcp.sentry.dev/mcp",
+    "auth": { "type": "bearer", "secret": "SENTRY_TOKEN" }
+  },
+  {
+    "name": "github",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "auth": { "type": "bearer", "secret": "GITHUB_TOKEN" }
+  },
+  {
+    "name": "drive",
+    "url": "https://drivemcp.googleapis.com/mcp/v1",
+    "auth": { "type": "google" }
+  },
+  {
+    "name": "kb",
+    "url": "{PUBLIC_URL}/mcp",
+    "auth": { "type": "bearer", "secret": "KB_MCP_SECRET" }
+  }
+]

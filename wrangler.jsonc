@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ops-bot",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Replace database_id and the Vectorize index after `wrangler d1 create` / `wrangler vectorize create`.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ops-bot", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "ops-bot-files" }],
+  "vectorize": [{ "binding": "VECTORS", "index_name": "ops-bot-kb" }],
+  "ai": { "binding": "AI" },
+
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "ops-bot-jobs" }],
+    "consumers": [{ "queue": "ops-bot-jobs", "max_batch_size": 1, "max_retries": 2 }]
+  },
+
+  "durable_objects": {
+    "bindings": [{ "name": "AGENT_RUN", "class_name": "AgentRun" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AgentRun"] }],
+
+  // Hourly: delete stale agent sessions. Daily: credit usage check.
+  "triggers": { "crons": ["7 * * * *", "0 4 * * *"] },
+
+  "vars": {
+    "PUBLIC_URL": "https://ops-bot.YOUR_SUBDOMAIN.workers.dev",
+    "MODEL_ASK": "claude-sonnet-5-5",
+    "MODEL_FAST": "claude-haiku-5-5",
+    "MODEL_DEEP": "claude-opus-5-5",
+    "MONTHLY_CREDIT_USD": "100",
+    "CREDIT_CYCLE_DAY": "1",
+    "SESSION_MAX_MINUTES": "45",
+    "SESSION_DELETE_MINUTES": "60",
+    "SESSION_BUDGET_USD": "5"
+  }
+}

@@ -1,0 +1,26 @@
+# Copy to .dev.vars and fill in. `npm run secrets:push` uploads these as Worker secrets.
+# Every token below should be READ-ONLY. Leave an optional one empty to turn that integration off.
+
+# Required
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=        # any random string, 32+ chars
+OWNER_TELEGRAM_ID=              # your numeric Telegram user id
+ANTHROPIC_API_KEY=              # Console key from the org linked to your Max/Team plan
+KB_MCP_SECRET=                  # any random string, 32+ chars
+
+# Set by `npm run agent:setup`
+AGENT_ID=
+ENVIRONMENT_ID=
+VAULT_ID=
+
+# Optional integrations
+LINEAR_API_KEY=
+SENTRY_TOKEN=
+GITHUB_TOKEN=                   # fine-grained PAT: Contents + Issues + Metadata, read-only
+GITLAB_TOKEN=                   # scopes: read_api, read_repository
+GITLAB_HOST=gitlab.com
+
+# Google Drive (personal account). `npm run google:auth` prints the refresh token.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REFRESH_TOKEN=

@@ -1,0 +1,35 @@
+{
+  "name": "ops-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Telegram bot that turns client messages into investigation reports with Claude Managed Agents, on Cloudflare Workers.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "wrangler d1 migrations apply ops-bot --remote",
+    "secrets:push": "tsx scripts/push-secrets.ts",
+    "google:auth": "tsx scripts/google-auth.ts",
+    "agent:setup": "tsx scripts/setup-agent.ts",
+    "clients:sync": "tsx scripts/sync-clients.ts",
+    "webhook:set": "tsx scripts/set-webhook.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "grammy": "^1.48.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
+  }
+}
