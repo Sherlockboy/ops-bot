@@ -10,6 +10,7 @@ It runs on the Cloudflare Workers free tier and uses only Claude API credits, su
 - **Investigates.** `/investigate` starts a [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) session. The agent searches Linear, Sentry, GitHub or GitLab code, Google Drive and your knowledge base, then writes a report with evidence, likely cause and a plan.
 - **Answers questions.** `/ask` answers from the same sources in under a minute, ready to forward to a CEO or a teammate.
 - **Remembers.** Reports, notes and saved answers go into a searchable knowledge base that the agent uses next time.
+- **Has a dashboard.** Manage clients, cases, reports, the knowledge base and spend in the browser. Log in with a one-time link from the bot.
 
 Everything the agent can reach is read-only, and every agent session is deleted within an hour.
 
@@ -23,6 +24,7 @@ flowchart LR
     I[Webhook] --> Q[Queue consumer]
     Q --> R[AgentRun<br/>Durable Object]
     KB[/mcp<br/>knowledge base/]
+    D[/admin<br/>dashboard/]
   end
   Q -- /ask --> M[Messages API<br/>+ MCP connector]
   R -- /investigate --> A[Managed Agents<br/>session]
@@ -38,10 +40,10 @@ You need Node.js 20+, a Cloudflare account, a Telegram account, and a Claude Con
 ```bash
 git clone https://github.com/<you>/ops-bot && cd ops-bot
 npm install
-cp .dev.vars.example .dev.vars
+npm run setup
 ```
 
-Then follow [docs/setup.md](docs/setup.md). It takes about 30 minutes.
+`npm run setup` opens a step-by-step wizard in your browser. It checks each token, creates the Cloudflare resources, deploys the bot and connects Telegram. It takes about 20 minutes. [docs/setup.md](docs/setup.md) explains each step and how to do it by hand.
 
 ## Commands
 
@@ -56,6 +58,7 @@ Then follow [docs/setup.md](docs/setup.md). It takes about 30 minutes.
 | `/status`, `/stop` | Shows or stops running investigations |
 | `/client` | Adds and configures clients |
 | `/usage` | Shows credit spent this cycle |
+| `/dashboard` | Sends a one-time login link to the dashboard |
 
 ## Cost
 
@@ -63,7 +66,8 @@ Cloudflare stays within the free tier for one person. Claude usage is billed to 
 
 ## Documentation
 
-- [Setup](docs/setup.md): accounts, tokens, Cloudflare resources and deploy
+- [Setup](docs/setup.md): the setup wizard, and every step by hand
+- [Dashboard](docs/dashboard.md): what you can manage in the browser
 - [Configuration](docs/configuration.md): clients, integrations, models and limits
 - [Architecture](docs/architecture.md): how messages, agents and data flow
 

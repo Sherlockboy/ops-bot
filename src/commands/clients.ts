@@ -34,12 +34,16 @@ export function clientCommands(bot: Composer<BotContext>) {
         return reply(
           ctx,
           ctx.clients
-            .map((c) => `• ${c.name} (#${c.slug})${c.topic_id ? "" : " — no topic"}\n  repos: ${c.repos.join(", ") || "none"} · linear: ${c.linear_teams.join(", ") || "none"}`)
+            .map(
+              (c) =>
+                `• ${c.name} (#${c.slug})${c.topic_id ? "" : " — no topic"}\n  repos: ${c.repos.join(", ") || "none"} · linear: ${c.linear_teams.join(", ") || "none"}`,
+            )
             .join("\n"),
         );
       }
       case "add": {
-        if (!slug || !SLUG.test(slug) || !value) return reply(ctx, "Usage: /client add <slug> <name>\nSlug: lowercase letters, digits, - or _.");
+        if (!slug || !SLUG.test(slug) || !value)
+          return reply(ctx, "Usage: /client add <slug> <name>\nSlug: lowercase letters, digits, - or _.");
         if (ctx.clients.some((c) => c.slug === slug)) return reply(ctx, `#${slug} already exists.`);
         const topicId = await createTopic(ctx, value);
         await ctx.db.addClient(slug, value, topicId);
@@ -56,7 +60,10 @@ export function clientCommands(bot: Composer<BotContext>) {
         if (!slug || !CLIENT_FIELDS.includes(field)) return reply(ctx, USAGE);
         if (!ctx.clients.some((c) => c.slug === slug)) return reply(ctx, `Unknown client #${slug}.`);
         const parsed = LIST_FIELDS.includes(field)
-          ? raw.split(",").map((s) => s.trim()).filter(Boolean)
+          ? raw
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean)
           : field === "topic_id"
             ? Number(raw) || null
             : raw || null;
@@ -74,7 +81,12 @@ export function clientCommands(bot: Composer<BotContext>) {
             done.push(c.name);
           }
         }
-        return reply(ctx, done.length ? `Created topics: ${done.join(", ")}` : "Couldn't create topics. Turn on topics for this bot in @BotFather.");
+        return reply(
+          ctx,
+          done.length
+            ? `Created topics: ${done.join(", ")}`
+            : "Couldn't create topics. Turn on topics for this bot in @BotFather.",
+        );
       }
       default:
         return reply(ctx, USAGE);

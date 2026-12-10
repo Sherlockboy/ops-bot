@@ -2,7 +2,7 @@
 
 ## Clients
 
-Each client is a row in the `clients` table. Manage them with `/client` in Telegram or `npm run clients:sync` from `config/clients.json`.
+Each client is a row in the `clients` table. Manage them in the [dashboard](dashboard.md), with `/client` in Telegram, or with `npm run clients:sync` from `config/clients.json`.
 
 | Field | Example | Used for |
 | --- | --- | --- |
@@ -62,4 +62,4 @@ Set in `wrangler.jsonc` under `vars`.
 
 ## Secrets
 
-Kept in `.dev.vars` and uploaded with `npm run secrets:push`. See `.dev.vars.example` for the full list.
+Kept in `.dev.vars` and uploaded with `npm run secrets:push`. `npm run setup` edits them for you. See `.dev.vars.example` for the full list.

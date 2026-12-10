@@ -28,7 +28,11 @@ export async function cleanupSessions(env: Env) {
   }
 
   if (stale.length) {
-    await send(env, { chatId: Number(env.OWNER_TELEGRAM_ID) }, `🧹 Cleanup deleted sessions the normal flow missed:\n${stale.join("\n")}`);
+    await send(
+      env,
+      { chatId: Number(env.OWNER_TELEGRAM_ID) },
+      `🧹 Cleanup deleted sessions the normal flow missed:\n${stale.join("\n")}`,
+    );
   }
 
   // Raw Telegram updates are only needed for dedupe and replay.

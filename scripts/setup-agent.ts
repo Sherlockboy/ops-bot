@@ -121,7 +121,13 @@ if (gitlabHost) {
   } else {
     const cred = await api.beta.vaults.credentials.create(state.vaultId, {
       display_name: "GitLab token (sandbox)",
-      auth: { type: "environment_variable", secret_name: "GITLAB_TOKEN", secret_value: vars.GITLAB_TOKEN!, networking, injection_location: { header: true } },
+      auth: {
+        type: "environment_variable",
+        secret_name: "GITLAB_TOKEN",
+        secret_value: vars.GITLAB_TOKEN!,
+        networking,
+        injection_location: { header: true },
+      },
     });
     state.credentials.gitlab_env = cred.id;
   }
@@ -132,7 +138,9 @@ ok(`Vault ${state.vaultId}`);
 
 // 3. Skill: the report template the agent follows.
 function listFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)]));
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? listFiles(join(dir, e.name)) : [join(dir, e.name)],
+  );
 }
 const skillFiles = await Promise.all(
   listFiles(SKILL_DIR).map((f) => toFile(readFileSync(f), `investigation-report/${relative(SKILL_DIR, f)}`)),

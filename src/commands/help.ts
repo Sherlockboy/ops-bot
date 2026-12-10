@@ -1,5 +1,6 @@
 import type { Composer } from "grammy";
 import { reply, type BotContext } from "../context";
+import { issueLoginToken, LOGIN_TTL_MS } from "../lib/session";
 import { formatUsage, usageSummary } from "../lib/usage";
 
 export const COMMANDS = [
@@ -12,6 +13,7 @@ export const COMMANDS = [
   { command: "stop", description: "Stop this client's running investigation" },
   { command: "client", description: "Manage clients · list · add · set · topics" },
   { command: "usage", description: "API credit spent this cycle" },
+  { command: "dashboard", description: "Get a one-time link to the web dashboard" },
   { command: "help", description: "How this bot works" },
 ];
 
@@ -26,4 +28,9 @@ ${COMMANDS.map((c) => `/${c.command} — ${c.description}`).join("\n")}`;
 export function helpCommands(bot: Composer<BotContext>) {
   bot.command(["start", "help"], (ctx) => reply(ctx, HELP));
   bot.command("usage", async (ctx) => reply(ctx, formatUsage(await usageSummary(ctx.env))));
+  bot.command("dashboard", async (ctx) => {
+    const token = await issueLoginToken(ctx.env.DB);
+    const url = `${ctx.env.PUBLIC_URL.replace(/\/$/, "")}/admin/login?t=${token}`;
+    return reply(ctx, `🔐 Dashboard login, valid for ${LOGIN_TTL_MS / 60_000} minutes and one use:\n${url}`);
+  });
 }

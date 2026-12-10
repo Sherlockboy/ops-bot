@@ -43,7 +43,13 @@ export function knowledgeCommands(bot: Composer<BotContext>) {
     const namespace = personal ? "personal" : ctx.client?.slug;
     if (!namespace) return reply(ctx, "Send /note in a client's topic, or use /note personal.");
     const url = /https?:\/\/\S+/.exec(text)?.[0] ?? null;
-    await addKbItem(ctx.env, { namespace, type: url ? "link" : "note", title: text.split("\n")[0]!.slice(0, 120), body: text, source_url: url });
+    await addKbItem(ctx.env, {
+      namespace,
+      type: url ? "link" : "note",
+      title: text.split("\n")[0]!.slice(0, 120),
+      body: text,
+      source_url: url,
+    });
     return reply(ctx, `📝 Saved to ${namespace}.`);
   });
 
@@ -55,7 +61,10 @@ export function knowledgeCommands(bot: Composer<BotContext>) {
     return reply(
       ctx,
       hits
-        .map((h) => `• ${h.title ?? `Item ${h.itemId}`} (${h.namespace}, ${h.type})\n  ${h.text.replace(/\s+/g, " ").slice(0, 200)}${h.sourceUrl ? `\n  ${h.sourceUrl}` : ""}`)
+        .map(
+          (h) =>
+            `• ${h.title ?? `Item ${h.itemId}`} (${h.namespace}, ${h.type})\n  ${h.text.replace(/\s+/g, " ").slice(0, 200)}${h.sourceUrl ? `\n  ${h.sourceUrl}` : ""}`,
+        )
         .join("\n\n"),
     );
   });

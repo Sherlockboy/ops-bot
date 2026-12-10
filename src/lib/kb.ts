@@ -24,7 +24,10 @@ export interface KbHit {
 
 /** Splits text into ~maxChars chunks on paragraph boundaries, with a small overlap. */
 export function chunk(text: string, maxChars = 1800, overlap = 200): string[] {
-  const paragraphs = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const paragraphs = text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   const chunks: string[] = [];
   let current = "";
   let fresh = false; // current holds text not yet in any chunk
@@ -111,13 +114,31 @@ export async function searchKb(
      WHERE c.id IN (${ids.map(() => "?").join(",")})`,
   )
     .bind(...ids)
-    .all<{ id: string; text: string; item_id: number; namespace: string; type: string; title: string | null; source_url: string | null }>();
+    .all<{
+      id: string;
+      text: string;
+      item_id: number;
+      namespace: string;
+      type: string;
+      title: string | null;
+      source_url: string | null;
+    }>();
 
   const byId = new Map(results.map((r) => [r.id, r]));
   return res.matches.flatMap((m) => {
     const r = byId.get(m.id);
     return r
-      ? [{ itemId: r.item_id, namespace: r.namespace, type: r.type, title: r.title, sourceUrl: r.source_url, text: r.text, score: m.score }]
+      ? [
+          {
+            itemId: r.item_id,
+            namespace: r.namespace,
+            type: r.type,
+            title: r.title,
+            sourceUrl: r.source_url,
+            text: r.text,
+            score: m.score,
+          },
+        ]
       : [];
   });
 }
@@ -133,4 +154,43 @@ export async function recentKbItems(env: Env, namespace: string, type?: string, 
   const stmt = type ? env.DB.prepare(sql).bind(namespace, type, limit) : env.DB.prepare(sql).bind(namespace, limit);
   const { results } = await stmt.all<KbItem>();
   return results;
+}
+
+export async function listKbItems(
+  env: Env,
+  filter: { namespace?: string; type?: string; limit?: number } = {},
+): Promise<KbItem[]> {
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (filter.namespace) {
+    where.push("namespace = ?");
+    args.push(filter.namespace);
+  }
+  if (filter.type) {
+    where.push("type = ?");
+    args.push(filter.type);
+  }
+  const { results } = await env.DB.prepare(
+    `SELECT * FROM kb_items ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY created_at DESC LIMIT ?`,
+  )
+    .bind(...args, filter.limit ?? 100)
+    .all<KbItem>();
+  return results;
+}
+
+export async function kbNamespaces(env: Env): Promise<string[]> {
+  const { results } = await env.DB.prepare("SELECT DISTINCT namespace FROM kb_items ORDER BY namespace").all<{
+    namespace: string;
+  }>();
+  return results.map((r) => r.namespace);
+}
+
+/** Removes an item, its chunks and their vectors. */
+export async function deleteKbItem(env: Env, id: number) {
+  const { results } = await env.DB.prepare("SELECT id FROM kb_chunks WHERE item_id = ?").bind(id).all<{ id: string }>();
+  if (results.length) await env.VECTORS.deleteByIds(results.map((r) => r.id));
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM kb_chunks WHERE item_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM kb_items WHERE id = ?").bind(id),
+  ]);
 }

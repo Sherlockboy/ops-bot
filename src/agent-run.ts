@@ -80,9 +80,7 @@ export class AgentRun extends DurableObject<Env> {
     const github = this.env.GITHUB_TOKEN ? parseRepos(client.repos).filter((r) => r.host === "github") : [];
 
     const session = await this.api.beta.sessions.create({
-      agent: opts.model
-        ? { type: "agent_with_overrides", id: this.env.AGENT_ID, model: opts.model }
-        : this.env.AGENT_ID,
+      agent: opts.model ? { type: "agent_with_overrides", id: this.env.AGENT_ID, model: opts.model } : this.env.AGENT_ID,
       environment_id: this.env.ENVIRONMENT_ID,
       vault_ids: [this.env.VAULT_ID],
       title: `Case #${kase.id} · ${client.name}`,
@@ -210,7 +208,8 @@ export class AgentRun extends DurableObject<Env> {
   }
 
   private async collect(state: State, run: Run, session: Anthropic.Beta.Sessions.BetaManagedAgentsSession) {
-    const markdown = (await this.readReport(state.sessionId)) ?? (state.collectAttempts >= 3 ? await this.lastMessage(state.sessionId) : null);
+    const markdown =
+      (await this.readReport(state.sessionId)) ?? (state.collectAttempts >= 3 ? await this.lastMessage(state.sessionId) : null);
     if (!markdown) {
       state.collectAttempts++; // output files can appear a few seconds after the session goes idle
       return;
@@ -275,9 +274,19 @@ export class AgentRun extends DurableObject<Env> {
     if (!state.reportSent) {
       const partial = await this.readReport(state.sessionId).catch(() => null);
       if (partial) {
-        await this.deliver(state, run, `> Partial report: ${state.errors.at(-1) ?? "stopped early"}.\n\n${partial}`, await this.cost(state));
+        await this.deliver(
+          state,
+          run,
+          `> Partial report: ${state.errors.at(-1) ?? "stopped early"}.\n\n${partial}`,
+          await this.cost(state),
+        );
       } else {
-        await this.db.updateRun(run.id, { status: "failed", error: state.errors.join("; "), ended_at: Date.now(), cost_usd: await this.cost(state) });
+        await this.db.updateRun(run.id, {
+          status: "failed",
+          error: state.errors.join("; "),
+          ended_at: Date.now(),
+          cost_usd: await this.cost(state),
+        });
         await this.db.setCaseStatus(run.case_id!, "open");
         await this.updateStatus(run, `❌ Investigation ended without a report: ${state.errors.at(-1) ?? "unknown error"}`);
       }
@@ -324,7 +333,10 @@ export class AgentRun extends DurableObject<Env> {
     const page = await this.api.beta.sessions.events.list(sessionId, { types: ["agent.message"], order: "desc", limit: 1 });
     const event = page.data[0];
     if (event?.type !== "agent.message") return null;
-    const text = event.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n").trim();
+    const text = event.content
+      .flatMap((b) => (b.type === "text" ? [b.text] : []))
+      .join("\n")
+      .trim();
     return text || null;
   }
 

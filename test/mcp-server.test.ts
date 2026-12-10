@@ -35,7 +35,9 @@ describe("handleMcp", () => {
   it("lists and calls tools", async () => {
     const list = await json(rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }));
     expect(list.result.tools[0].name).toBe("echo");
-    const call = await json(rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "echo", arguments: { text: "hi" } } }));
+    const call = await json(
+      rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "echo", arguments: { text: "hi" } } }),
+    );
     expect(call.result.content[0].text).toBe("hi");
   });
 

@@ -40,6 +40,4 @@ export interface Env {
 }
 
 /** Messages on the JOBS queue. */
-export type Job =
-  | { type: "update"; updateId: number; clientSlug?: string }
-  | { type: "index"; itemId: number };
+export type Job = { type: "update"; updateId: number; clientSlug?: string } | { type: "index"; itemId: number };

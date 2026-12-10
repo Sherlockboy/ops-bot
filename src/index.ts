@@ -1,4 +1,5 @@
 import type { Update } from "grammy/types";
+import { adminApp } from "./admin/app";
 import { createBot } from "./bot";
 import { cleanupSessions, usageCheck } from "./cron";
 import type { Env, Job } from "./env";
@@ -9,8 +10,10 @@ import { safeEqual } from "./lib/security";
 
 export { AgentRun } from "./agent-run";
 
+const admin = adminApp();
+
 export default {
-  /** HTTP: Telegram webhook, the knowledge base MCP server, and a health check. */
+  /** HTTP: Telegram webhook, the dashboard, the knowledge base MCP server, and a health check. */
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
 
@@ -30,6 +33,7 @@ export default {
       return new Response("ok");
     }
 
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) return admin.fetch(request, env);
     if (pathname === "/mcp") return kbMcp(request, env);
     if (pathname === "/health") return new Response("ok");
     return new Response("Not found", { status: 404 });

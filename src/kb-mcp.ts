@@ -60,7 +60,10 @@ export function kbMcp(request: Request, env: Env): Promise<Response> {
         const items = await recentKbItems(env, String(args.namespace), args.type as string | undefined, Number(args.limit ?? 10));
         if (!items.length) return "No items.";
         return items
-          .map((i) => `[item ${i.id} · ${i.type} · ${new Date(i.created_at).toISOString().slice(0, 10)}] ${i.title ?? i.body.slice(0, 80)}`)
+          .map(
+            (i) =>
+              `[item ${i.id} · ${i.type} · ${new Date(i.created_at).toISOString().slice(0, 10)}] ${i.title ?? i.body.slice(0, 80)}`,
+          )
           .join("\n");
       },
     },

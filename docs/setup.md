@@ -1,6 +1,31 @@
 # Setup
 
-This guide takes you from a fresh clone to a working bot. Every token you create should be read-only.
+The easiest way to set up the bot is the wizard:
+
+```bash
+npm install
+npm run setup
+```
+
+It opens `http://127.0.0.1:8788` in your browser and walks through seven steps. Each step saves to `.dev.vars` (git-ignored) and can test what you entered.
+
+| Step | What happens |
+| --- | --- |
+| Telegram bot | Save the bot token and find your user id. Webhook and MCP secrets are generated for you. |
+| Claude API | Save and test your Anthropic API key. |
+| Integrations | Optional read-only tokens for Linear, Sentry, GitHub and GitLab, each with a Test button. |
+| Google Drive | Optional. Save an OAuth client, then sign in with Google. |
+| Cloudflare | After `npx wrangler login`, create the D1 database, R2 bucket, queue and Vectorize index, and the tables. |
+| Deploy | Deploy, create the agent, upload secrets, deploy again and connect Telegram, in one click. |
+| Finish | Open the bot, send `/dashboard`, and add your clients. |
+
+Run `npm run setup` again any time to change a token, then press **Apply changes** on the Deploy step.
+
+The wizard listens on `127.0.0.1` only and needs the one-time link printed in your terminal.
+
+## Manual setup
+
+The rest of this page explains each step and how to do it without the wizard. Every token you create should be read-only. All secrets go in `.dev.vars` (copy it from `.dev.vars.example`).
 
 1. [Telegram bot](#1-telegram-bot)
 2. [Claude API key](#2-claude-api-key)
@@ -10,9 +35,7 @@ This guide takes you from a fresh clone to a working bot. Every token you create
 6. [Deploy](#6-deploy)
 7. [Add clients](#7-add-clients)
 
-All secrets go in `.dev.vars` (created from `.dev.vars.example`). It is git-ignored.
-
-## 1. Telegram bot
+### 1. Telegram bot
 
 1. In Telegram, message [@BotFather](https://t.me/BotFather), send `/newbot` and follow the prompts. Put the token in `TELEGRAM_BOT_TOKEN`.
 2. In @BotFather, open your bot's settings and turn on topics for private chats. The bot uses one topic per client.
@@ -23,14 +46,14 @@ All secrets go in `.dev.vars` (created from `.dev.vars.example`). It is git-igno
    openssl rand -hex 32
    ```
 
-## 2. Claude API key
+### 2. Claude API key
 
 The bot uses the Claude API, never a Claude subscription login.
 
 1. If you have a Max, Ultra or Team plan, claim its monthly API credit by linking a Claude Console organization in your Claude billing settings ([how](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans)). Otherwise, add credit in the [Claude Console](https://platform.claude.com).
 2. In that Console organization, create an API key and put it in `ANTHROPIC_API_KEY`.
 
-## 3. Integrations
+### 3. Integrations
 
 Each integration is optional. Leave a token empty and the agent simply won't use that source.
 
@@ -43,7 +66,7 @@ Each integration is optional. Leave a token empty and the agent simply won't use
 
 GitHub repositories are checked out into the agent's sandbox automatically. GitLab projects are downloaded by the agent with your token when needed.
 
-## 4. Google Drive (optional)
+### 4. Google Drive (optional)
 
 Drive lets the agent read your documents and lets the bot save each report as a Google Doc.
 
@@ -60,7 +83,7 @@ Drive lets the agent read your documents and lets the bot save each report as a 
 
 The bot asks for read access to Drive and write access only to files it creates. Reports go to an **Ops Bot Reports** folder with one subfolder per client.
 
-## 5. Cloudflare resources
+### 5. Cloudflare resources
 
 ```bash
 npx wrangler login
@@ -78,7 +101,9 @@ Copy the `database_id` printed by `d1 create` into `wrangler.jsonc`, then create
 npm run db:migrate
 ```
 
-## 6. Deploy
+### 6. Deploy
+
+If your Cloudflare account has no `workers.dev` subdomain yet, pick one first in the Cloudflare dashboard under **Workers & Pages**.
 
 1. Deploy once to get your Worker's URL:
 
@@ -105,9 +130,9 @@ Send `/help` to your bot. It should answer.
 
 Re-run `npm run agent:setup` and `npm run secrets:push` whenever you change a token, the agent prompt in `agents/investigator/`, or `config/mcp-servers.json`.
 
-## 7. Add clients
+### 7. Add clients
 
-Add clients from Telegram:
+Add clients in the dashboard (send `/dashboard` to the bot), or from Telegram:
 
 ```
 /client add acme Acme Corp

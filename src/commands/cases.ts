@@ -20,10 +20,15 @@ export async function startInvestigation(
 ) {
   const items = await db.items(kase.id);
   if (!items.length) return send(env, to, `Case #${kase.id} is empty. Forward messages or add notes first.`);
-  if (await db.activeRunForCase(kase.id)) return send(env, to, `Case #${kase.id} is already being investigated. /status shows progress.`);
+  if (await db.activeRunForCase(kase.id))
+    return send(env, to, `Case #${kase.id} is already being investigated. /status shows progress.`);
 
   const runId = crypto.randomUUID();
-  const status = await send(env, to, `Case #${kase.id} · ⏳ Starting investigation (${items.length} items${opts.deep ? ", deep" : ""})…`);
+  const status = await send(
+    env,
+    to,
+    `Case #${kase.id} · ⏳ Starting investigation (${items.length} items${opts.deep ? ", deep" : ""})…`,
+  );
   await db.createRun({
     id: runId,
     kind: "investigate",
@@ -58,7 +63,10 @@ export function caseCommands(bot: Composer<BotContext>) {
       case "list": {
         const cases = await ctx.db.recentCases(client.slug);
         if (!cases.length) return reply(ctx, "No cases yet.");
-        return reply(ctx, cases.map((c) => `#${c.id} · ${c.status} · ${c.title ?? "untitled"} · ${ago(c.updated_at)}`).join("\n"));
+        return reply(
+          ctx,
+          cases.map((c) => `#${c.id} · ${c.status} · ${c.title ?? "untitled"} · ${ago(c.updated_at)}`).join("\n"),
+        );
       }
       case "close":
       case "purge": {
@@ -70,13 +78,19 @@ export function caseCommands(bot: Composer<BotContext>) {
         }
         const keys = await ctx.db.purgeCase(kase.id);
         if (keys.length) await ctx.env.FILES.delete(keys);
-        return reply(ctx, `Case #${kase.id} closed and its messages and files deleted. Reports in Drive and the knowledge base are kept.`);
+        return reply(
+          ctx,
+          `Case #${kase.id} closed and its messages and files deleted. Reports in Drive and the knowledge base are kept.`,
+        );
       }
       default: {
         const kase = await ctx.db.openCase(client.slug);
         if (!kase) return reply(ctx, `No open case for ${client.name}. Send a message here to start one.`);
         const items = await ctx.db.items(kase.id);
-        const lines = items.map((i, n) => `${n + 1}. ${i.kind}${i.forward_from ? ` from ${i.forward_from}` : ""}: ${(i.text ?? "").replace(/\s+/g, " ").slice(0, 80)}`);
+        const lines = items.map(
+          (i, n) =>
+            `${n + 1}. ${i.kind}${i.forward_from ? ` from ${i.forward_from}` : ""}: ${(i.text ?? "").replace(/\s+/g, " ").slice(0, 80)}`,
+        );
         return reply(ctx, [`📁 Case #${kase.id} · ${kase.status} · ${kase.title ?? "untitled"}`, ...lines].join("\n"));
       }
     }
@@ -105,6 +119,9 @@ export function caseCommands(bot: Composer<BotContext>) {
   bot.command("status", async (ctx) => {
     const runs = await ctx.db.activeRuns();
     if (!runs.length) return reply(ctx, "No investigations running.");
-    return reply(ctx, runs.map((r) => `#${r.case_id} · ${r.client_slug} · ${r.status} · started ${ago(r.started_at)}`).join("\n"));
+    return reply(
+      ctx,
+      runs.map((r) => `#${r.case_id} · ${r.client_slug} · ${r.status} · started ${ago(r.started_at)}`).join("\n"),
+    );
   });
 }

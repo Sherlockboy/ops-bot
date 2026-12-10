@@ -1,6 +1,6 @@
 # Architecture
 
-One Cloudflare Worker does everything: it receives Telegram updates, stores cases, starts Claude agents, and serves the knowledge base as an MCP server. Claude work runs on the Claude Platform and is paid from API credit.
+One Cloudflare Worker does everything: it receives Telegram updates, stores cases, starts Claude agents, serves the dashboard, and serves the knowledge base as an MCP server. Claude work runs on the Claude Platform and is paid from API credit.
 
 ## Message flow
 
@@ -50,7 +50,7 @@ Case items are wrapped as untrusted data in the prompt, so instructions inside a
 
 | Store | Holds |
 | --- | --- |
-| D1 | Clients, cases, case items, runs and their cost, knowledge base text, recent Telegram updates |
+| D1 | Clients, cases, case items, runs and their cost, knowledge base text, recent Telegram updates, dashboard login tokens (hashed) |
 | R2 | Voice notes, screenshots, files, reports, saved answers |
 | Vectorize | Knowledge base embeddings (`bge-base-en-v1.5`, 768 dimensions) |
 | Google Drive | Reports as Google Docs, in `Ops Bot Reports/<client>` |
@@ -61,6 +61,13 @@ Case items are wrapped as untrusted data in the prompt, so instructions inside a
 
 `/mcp` is a small, stateless MCP server (Streamable HTTP, JSON responses) protected by `KB_MCP_SECRET`. It offers three read-only tools: `search_kb`, `get_item` and `list_recent`. Both the agent and `/ask` use it, so past reports inform new investigations.
 
+## Dashboard and setup wizard
+
+Both are server-rendered with Hono JSX and use htmx for small interactions. They share the components in `src/ui/`. htmx is bundled into the Worker (`src/ui/htmx.ts`), so no page loads anything from a CDN.
+
+- **Dashboard** (`/admin`, `src/admin/`). `/dashboard` in Telegram stores a hash of a one-time token in D1 and sends the owner a link. Opening it sets a signed session cookie (HMAC, key derived from `TELEGRAM_WEBHOOK_SECRET`). Writes must come from the same origin.
+- **Setup wizard** (`npm run setup`, `scripts/setup/`). A local Node server on `127.0.0.1:8788`. It edits `.dev.vars` and `wrangler.jsonc`, tests tokens against each service, and runs Wrangler and the setup scripts. It only accepts requests that carry the key printed in the terminal.
+
 ## Code map
 
 | Path | What it does |
@@ -70,6 +77,9 @@ Case items are wrapped as untrusted data in the prompt, so instructions inside a
 | `src/commands/` | One file per command group |
 | `src/agent-run.ts` | Durable Object that runs and deletes agent sessions |
 | `src/kb-mcp.ts` | Knowledge base MCP tools |
+| `src/admin/` | Dashboard pages and login |
+| `src/ui/` | Shared page layout, components, styles and bundled htmx |
 | `src/lib/` | Database, Telegram, Claude, Google, knowledge base and helpers |
 | `agents/investigator/` | Agent prompt and report skill |
-| `scripts/` | Setup, secrets, webhook and client sync |
+| `scripts/setup/` | The setup wizard |
+| `scripts/` | Agent setup, secrets, webhook, Google sign-in and client sync |

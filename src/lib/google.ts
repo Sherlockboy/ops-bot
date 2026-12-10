@@ -51,7 +51,12 @@ export async function ensureFolder(env: Env, name: string, parentId?: string): P
   const created = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ name, mimeType: FOLDER, appProperties: { opsBot: "1" }, ...(parentId ? { parents: [parentId] } : {}) }),
+    body: JSON.stringify({
+      name,
+      mimeType: FOLDER,
+      appProperties: { opsBot: "1" },
+      ...(parentId ? { parents: [parentId] } : {}),
+    }),
   });
   if (!created.ok) throw new Error(`Drive folder create failed: ${created.status} ${await created.text()}`);
   return ((await created.json()) as { id: string }).id;
@@ -86,14 +91,11 @@ export async function uploadMarkdownAsDoc(
     "",
   ].join("\r\n");
 
-  const res = await fetch(
-    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink",
-    {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": `multipart/related; boundary=${boundary}` },
-      body,
-    },
-  );
+  const res = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": `multipart/related; boundary=${boundary}` },
+    body,
+  });
   if (!res.ok) throw new Error(`Drive upload failed: ${res.status} ${await res.text()}`);
   const file = (await res.json()) as { id: string; webViewLink: string };
   return { id: file.id, url: file.webViewLink };

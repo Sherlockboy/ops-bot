@@ -18,15 +18,23 @@
     "google:auth": "tsx scripts/google-auth.ts",
     "agent:setup": "tsx scripts/setup-agent.ts",
     "clients:sync": "tsx scripts/sync-clients.ts",
-    "webhook:set": "tsx scripts/set-webhook.ts"
+    "webhook:set": "tsx scripts/set-webhook.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "vendor:htmx": "tsx scripts/vendor-htmx.ts",
+    "setup": "tsx scripts/setup/server.tsx"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
-    "grammy": "^1.48.0"
+    "grammy": "^1.48.0",
+    "hono": "^5.0.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261208.1",
+    "@hono/node-server": "^2.1.11",
     "@types/node": "^22.10.0",
+    "htmx.org": "^2.0.11",
+    "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",

@@ -184,12 +184,17 @@ export class Db {
     const keys = Object.keys(fields);
     if (!keys.length) return;
     const sql = `UPDATE runs SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`;
-    await this.db.prepare(sql).bind(...keys.map((k) => (fields as Record<string, unknown>)[k] ?? null), id).run();
+    await this.db
+      .prepare(sql)
+      .bind(...keys.map((k) => (fields as Record<string, unknown>)[k] ?? null), id)
+      .run();
   }
 
   async activeRuns(): Promise<Run[]> {
     const { results } = await this.db
-      .prepare("SELECT * FROM runs WHERE kind = 'investigate' AND status IN ('starting', 'running', 'collecting') ORDER BY started_at")
+      .prepare(
+        "SELECT * FROM runs WHERE kind = 'investigate' AND status IN ('starting', 'running', 'collecting') ORDER BY started_at",
+      )
       .all<Run>();
     return results;
   }
@@ -205,7 +210,9 @@ export class Db {
   async logCost(clientSlug: string | null, costUsd: number) {
     if (costUsd <= 0) return;
     await this.db
-      .prepare("INSERT INTO runs (id, kind, client_slug, status, cost_usd, started_at, ended_at) VALUES (?, 'ingest', ?, 'done', ?, ?, ?)")
+      .prepare(
+        "INSERT INTO runs (id, kind, client_slug, status, cost_usd, started_at, ended_at) VALUES (?, 'ingest', ?, 'done', ?, ?, ?)",
+      )
       .bind(crypto.randomUUID(), clientSlug, costUsd, now(), now())
       .run();
   }
@@ -221,6 +228,77 @@ export class Db {
       )
       .bind(since)
       .first<{ total: number; investigate: number; ask: number; ingest: number }>();
+    return row!;
+  }
+
+  // Dashboard queries
+
+  async allClients(): Promise<(Client & { active: number })[]> {
+    const { results } = await this.db.prepare("SELECT * FROM clients ORDER BY active DESC, name").all();
+    return results.map((r) => ({ ...toClient(r), active: r.active as number }));
+  }
+
+  async clientAny(slug: string): Promise<(Client & { active: number }) | null> {
+    const row = await this.db.prepare("SELECT * FROM clients WHERE slug = ?").bind(slug).first();
+    return row ? { ...toClient(row), active: row.active as number } : null;
+  }
+
+  async setClientActive(slug: string, active: boolean) {
+    await this.db
+      .prepare("UPDATE clients SET active = ? WHERE slug = ?")
+      .bind(active ? 1 : 0, slug)
+      .run();
+  }
+
+  async listCases(filter: { client?: string; status?: string; limit?: number } = {}): Promise<(Case & { items: number })[]> {
+    const where: string[] = [];
+    const args: unknown[] = [];
+    if (filter.client) {
+      where.push("c.client_slug = ?");
+      args.push(filter.client);
+    }
+    if (filter.status) {
+      where.push("c.status = ?");
+      args.push(filter.status);
+    }
+    const { results } = await this.db
+      .prepare(
+        `SELECT c.*, (SELECT COUNT(*) FROM case_items i WHERE i.case_id = c.id) AS items
+         FROM cases c ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+         ORDER BY c.updated_at DESC LIMIT ?`,
+      )
+      .bind(...args, filter.limit ?? 100)
+      .all<Case & { items: number }>();
+    return results;
+  }
+
+  async runsForCase(caseId: number): Promise<Run[]> {
+    const { results } = await this.db
+      .prepare("SELECT * FROM runs WHERE case_id = ? ORDER BY started_at DESC")
+      .bind(caseId)
+      .all<Run>();
+    return results;
+  }
+
+  async recentRuns(filter: { kind?: string; limit?: number } = {}): Promise<Run[]> {
+    const stmt = filter.kind
+      ? this.db
+          .prepare("SELECT * FROM runs WHERE kind = ? ORDER BY started_at DESC LIMIT ?")
+          .bind(filter.kind, filter.limit ?? 100)
+      : this.db.prepare("SELECT * FROM runs ORDER BY started_at DESC LIMIT ?").bind(filter.limit ?? 100);
+    const { results } = await stmt.all<Run>();
+    return results;
+  }
+
+  async counts(): Promise<{ clients: number; openCases: number; kbItems: number; reports: number }> {
+    const row = await this.db
+      .prepare(
+        `SELECT (SELECT COUNT(*) FROM clients WHERE active = 1) AS clients,
+                (SELECT COUNT(*) FROM cases WHERE status != 'closed') AS openCases,
+                (SELECT COUNT(*) FROM kb_items) AS kbItems,
+                (SELECT COUNT(*) FROM runs WHERE kind = 'investigate' AND status = 'done') AS reports`,
+      )
+      .first<{ clients: number; openCases: number; kbItems: number; reports: number }>();
     return row!;
   }
 

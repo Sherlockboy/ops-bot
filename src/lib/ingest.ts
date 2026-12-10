@@ -15,7 +15,9 @@ export function forwardedFrom(msg: Message): string | undefined {
   if (!o) return undefined;
   switch (o.type) {
     case "user":
-      return o.sender_user.username ? `@${o.sender_user.username}` : [o.sender_user.first_name, o.sender_user.last_name].filter(Boolean).join(" ");
+      return o.sender_user.username
+        ? `@${o.sender_user.username}`
+        : [o.sender_user.first_name, o.sender_user.last_name].filter(Boolean).join(" ");
     case "hidden_user":
       return o.sender_user_name;
     case "chat":
@@ -34,7 +36,12 @@ function clean(text: string | undefined, client: Client) {
  * Adds one Telegram message to the client's open case.
  * Voice is transcribed, screenshots are described, text files are read.
  */
-export async function ingestMessage(env: Env, db: Db, client: Client, msg: Message): Promise<{ case: Case; item: CaseItem["kind"]; costUsd: number }> {
+export async function ingestMessage(
+  env: Env,
+  db: Db,
+  client: Client,
+  msg: Message,
+): Promise<{ case: Case; item: CaseItem["kind"]; costUsd: number }> {
   const kase = await db.ensureOpenCase(client.slug);
   const forward_from = forwardedFrom(msg) ?? null;
   const caption = clean(msg.caption ?? undefined, client);
@@ -51,7 +58,12 @@ export async function ingestMessage(env: Env, db: Db, client: Client, msg: Messa
     await env.FILES.put(key, buf);
     const out = (await env.AI.run(WHISPER, { audio: toBase64(buf) })) as { text?: string };
     const transcript = out.text?.trim() || "(empty transcript)";
-    return add("voice", caption ? `${caption}\n\nTranscript: ${transcript}` : `Transcript: ${transcript}`, key, voice.mime_type ?? "audio/ogg");
+    return add(
+      "voice",
+      caption ? `${caption}\n\nTranscript: ${transcript}` : `Transcript: ${transcript}`,
+      key,
+      voice.mime_type ?? "audio/ogg",
+    );
   }
 
   const photo = msg.photo?.at(-1);

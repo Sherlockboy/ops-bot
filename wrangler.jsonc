@@ -6,9 +6,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
 
-  // Replace database_id and the Vectorize index after `wrangler d1 create` / `wrangler vectorize create`.
+  // `npm run setup` creates these resources and fills in database_id and PUBLIC_URL.
   "d1_databases": [
-    { "binding": "DB", "database_name": "ops-bot", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "ops-bot", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" },
   ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "ops-bot-files" }],
   "vectorize": [{ "binding": "VECTORS", "index_name": "ops-bot-kb" }],
@@ -16,11 +16,11 @@
 
   "queues": {
     "producers": [{ "binding": "JOBS", "queue": "ops-bot-jobs" }],
-    "consumers": [{ "queue": "ops-bot-jobs", "max_batch_size": 1, "max_retries": 2 }]
+    "consumers": [{ "queue": "ops-bot-jobs", "max_batch_size": 1, "max_retries": 2 }],
   },
 
   "durable_objects": {
-    "bindings": [{ "name": "AGENT_RUN", "class_name": "AgentRun" }]
+    "bindings": [{ "name": "AGENT_RUN", "class_name": "AgentRun" }],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AgentRun"] }],
 
@@ -36,6 +36,6 @@
     "CREDIT_CYCLE_DAY": "1",
     "SESSION_MAX_MINUTES": "45",
     "SESSION_DELETE_MINUTES": "60",
-    "SESSION_BUDGET_USD": "5"
-  }
+    "SESSION_BUDGET_USD": "5",
+  },
 }
