@@ -25,38 +25,40 @@ export async function wizardPage(opts: {
   const prev = STEPS[index - 1];
   const next = STEPS[index + 1];
   const page = (
-    <Page title={current.title} brand="ops-bot setup" assets="/assets">
-      <div class="wizard">
-        <nav class="steps">
-          {STEPS.map((s, i) => (
-            <a href={`/step/${s.id}`} class={`${s.id === opts.step ? "on" : ""} ${opts.state[s.id] === "done" ? "done" : ""}`}>
-              <span class="dot">{opts.state[s.id] === "done" ? "✓" : i + 1}</span>
-              <span>
-                {s.title}
-                {opts.state[s.id] === "optional" && <span class="muted small"> · optional</span>}
-              </span>
+    <Page
+      title={current.title}
+      brand="ops-bot setup"
+      assets="/assets"
+      crumb={
+        <>
+          Setup › <b>{current.title}</b>
+        </>
+      }
+      actions={<span class="faint small">{`Step ${index + 1} of ${STEPS.length}`}</span>}
+      sidebar={STEPS.map((s) => (
+        <a href={`/step/${s.id}`} class={`step ${s.id === opts.step ? "on" : ""} ${opts.state[s.id] === "done" ? "done" : ""}`}>
+          <span class="dot">✓</span>
+          {s.title}
+          {opts.state[s.id] === "optional" && <span class="opt">Optional</span>}
+        </a>
+      ))}
+    >
+      <div style="max-width:680px">
+        <Flash {...opts.flash} />
+        {opts.body}
+        <div class="row between" style="margin-top:4px">
+          {prev ? (
+            <a class="button ghost" href={`/step/${prev.id}`}>
+              ← {prev.title}
             </a>
-          ))}
-        </nav>
-        <div>
-          <h1>{current.title}</h1>
-          <div style="height:16px" />
-          <Flash {...opts.flash} />
-          {opts.body}
-          <div class="row between" style="margin-top:8px">
-            {prev ? (
-              <a class="button ghost" href={`/step/${prev.id}`}>
-                Back
-              </a>
-            ) : (
-              <span />
-            )}
-            {next && (
-              <a class="button ghost" href={`/step/${next.id}`}>
-                Next: {next.title}
-              </a>
-            )}
-          </div>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <a class="button ghost" href={`/step/${next.id}`}>
+              {next.title} →
+            </a>
+          )}
         </div>
       </div>
     </Page>
@@ -77,10 +79,10 @@ export function Secret(props: { label: string; name: string; saved: boolean; hin
   );
 }
 
-/** A "Test" button that posts the given fields and shows the result next to it. */
+/** A "Test" button that posts the given fields and shows the result under it. */
 export function TestButton({ check, fields }: { check: string; fields: string[] }) {
   return (
-    <div class="row">
+    <div class="test">
       <button
         type="button"
         class="ghost"
@@ -91,6 +93,16 @@ export function TestButton({ check, fields }: { check: string; fields: string[] 
         Test
       </button>
       <span id={`check-${check}`} class="result" />
+    </div>
+  );
+}
+
+/** A field with its Test button on the right. */
+export function Tested({ children, check, fields }: { children: Child; check: string; fields: string[] }) {
+  return (
+    <div class="inline">
+      <div>{children}</div>
+      <TestButton check={check} fields={fields} />
     </div>
   );
 }

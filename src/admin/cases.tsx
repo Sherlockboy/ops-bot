@@ -18,9 +18,8 @@ export function caseRoutes(app: Hono<AdminEnv>) {
       "Cases",
       "/admin/cases",
       <>
-        <Title title="Cases" sub="Messages collected per issue, and their investigations." />
-        <form method="get" action="/admin/cases" class="row" style="margin-bottom:16px">
-          <select name="client" style="width:auto">
+        <form method="get" action="/admin/cases" class="toolbar">
+          <select name="client" onchange="this.form.requestSubmit()">
             <option value="">All clients</option>
             {clients.map((cl) => (
               <option value={cl.slug} selected={cl.slug === client}>
@@ -28,7 +27,7 @@ export function caseRoutes(app: Hono<AdminEnv>) {
               </option>
             ))}
           </select>
-          <select name="status" style="width:auto">
+          <select name="status" onchange="this.form.requestSubmit()">
             <option value="">Any status</option>
             {STATUSES.map((s) => (
               <option value={s} selected={s === status}>
@@ -36,32 +35,29 @@ export function caseRoutes(app: Hono<AdminEnv>) {
               </option>
             ))}
           </select>
-          <button class="ghost">Filter</button>
         </form>
-        <Card>
+        <Card flush>
           {cases.length ? (
             <table>
-              <thead>
-                <tr>
-                  <th>Case</th>
-                  <th>Client</th>
-                  <th>Status</th>
-                  <th class="num">Items</th>
-                  <th>Updated</th>
-                </tr>
-              </thead>
               <tbody>
                 {cases.map((k) => (
                   <tr>
                     <td>
-                      <a href={`/admin/cases/${k.id}`}>#{k.id}</a> {k.title ?? <span class="muted">untitled</span>}
+                      <a href={`/admin/cases/${k.id}`}>
+                        <span class="id">#{k.id}</span>
+                        <span class="title">{k.title ?? "Untitled"}</span>
+                      </a>
                     </td>
-                    <td>{k.client_slug}</td>
+                    <td class="muted">{k.client_slug}</td>
                     <td>
                       <Status value={k.status} />
                     </td>
-                    <td class="num">{k.items}</td>
-                    <td class="muted">{when(k.updated_at)}</td>
+                    <td class="num faint">
+                      {k.items} item{k.items === 1 ? "" : "s"}
+                    </td>
+                    <td class="num muted" style="width:90px">
+                      {when(k.updated_at)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -90,37 +86,23 @@ export function caseRoutes(app: Hono<AdminEnv>) {
       "/admin/cases",
       <>
         <Title
-          title={`Case #${id}${kase.title ? ` · ${kase.title}` : ""}`}
+          title={kase.title ?? "Untitled case"}
           sub={
-            <>
-              <a href={`/admin/clients/${kase.client_slug}`}>{client?.name ?? kase.client_slug}</a> ·{" "}
-              <Status value={kase.status} /> · updated {when(kase.updated_at)}
-            </>
-          }
-          actions={
-            kase.status !== "closed" && (
-              <>
-                <form method="post" action={`/admin/cases/${id}/close`}>
-                  <button class="ghost">Close</button>
-                </form>
-                <form
-                  method="post"
-                  action={`/admin/cases/${id}/purge`}
-                  hx-confirm="Delete this case's messages and files? Reports are kept."
-                >
-                  <button class="danger">Purge</button>
-                </form>
-              </>
-            )
+            <span class="row" style="gap:14px">
+              <Status value={kase.status} />
+              <a href={`/admin/clients/${kase.client_slug}`}>{client?.name ?? kase.client_slug}</a>
+              <span>Updated {when(kase.updated_at)}</span>
+            </span>
           }
         />
         <Flash {...flashOf(c)} />
 
-        <Card title="Investigate">
+        <Card title="Investigation">
           {active ? (
             <div class="row between">
-              <span>
-                <Status value={active.status} /> started {when(active.started_at)}. Progress is posted in Telegram.
+              <span class="row">
+                <Status value={active.status} />
+                <span class="muted">Started {when(active.started_at)}. Progress is posted in Telegram.</span>
               </span>
               <form method="post" action={`/admin/cases/${id}/stop`}>
                 <input type="hidden" name="run" value={active.id} />
@@ -132,49 +114,57 @@ export function caseRoutes(app: Hono<AdminEnv>) {
               This case is closed.
             </p>
           ) : (
-            <form method="post" action={`/admin/cases/${id}/investigate`} class="stack">
-              <Field label="Hint for the agent (optional)" name="hint" placeholder="Check the payment webhook first" />
-              <label class="row" style="color:var(--text)">
-                <input type="checkbox" name="deep" value="1" style="width:auto" /> Deep (stronger model, higher cost)
+            <form method="post" action={`/admin/cases/${id}/investigate`} class="row" style="align-items:center">
+              <input
+                name="hint"
+                placeholder="Optional hint for the agent, e.g. check the payment webhook first"
+                style="flex:1;min-width:240px"
+              />
+              <label class="check">
+                <input type="checkbox" name="deep" value="1" /> Deep
               </label>
-              <div>
-                <button disabled={!items.length}>Start investigation</button>
-              </div>
+              <button disabled={!items.length}>Investigate</button>
             </form>
           )}
         </Card>
 
         {report && (
           <Card
-            title={
-              <span class="row between">
-                <span>Latest report</span>
-                <span class="row small">
-                  <a href={`/admin/files/${latest!.report_r2_key}`}>Download .md</a>
-                  {latest!.report_drive_id && <a href={driveUrl(latest!.report_drive_id)}>Google Doc</a>}
-                </span>
-              </span>
+            title="Latest report"
+            actions={
+              <>
+                <a class="link small" href={`/admin/files/${latest!.report_r2_key}`}>
+                  Download .md
+                </a>
+                {latest!.report_drive_id && (
+                  <a class="link small" href={driveUrl(latest!.report_drive_id)}>
+                    Google Doc
+                  </a>
+                )}
+              </>
             }
           >
             <pre class="box">{report}</pre>
           </Card>
         )}
 
-        <Card title={`Items (${items.length})`}>
+        <Card title={`Items · ${items.length}`} flush>
           {items.length ? (
             <table>
               <tbody>
-                {items.map((i, n) => (
+                {items.map((i) => (
                   <tr>
-                    <td class="muted small" style="width:110px">
-                      {n + 1}. <Badge>{i.kind}</Badge>
-                      <div>{when(i.created_at)}</div>
+                    <td class="top" style="width:120px">
+                      <Badge>{i.kind}</Badge>
+                      <div class="faint small" style="margin-top:4px">
+                        {when(i.created_at)}
+                      </div>
                     </td>
-                    <td>
-                      {i.forward_from && <div class="muted small">from {i.forward_from}</div>}
+                    <td class="top">
+                      {i.forward_from && <div class="muted small">From {i.forward_from}</div>}
                       <div style="white-space:pre-wrap">{i.text}</div>
                       {i.r2_key && (
-                        <a class="small" href={`/admin/files/${i.r2_key}`}>
+                        <a class="link small" href={`/admin/files/${i.r2_key}`}>
                           Original file
                         </a>
                       )}
@@ -188,27 +178,20 @@ export function caseRoutes(app: Hono<AdminEnv>) {
           )}
         </Card>
 
-        <Card title="Runs">
+        <Card title="Runs" flush>
           {runs.length ? (
             <table>
-              <thead>
-                <tr>
-                  <th>Started</th>
-                  <th>Status</th>
-                  <th class="num">Cost</th>
-                  <th>Note</th>
-                </tr>
-              </thead>
               <tbody>
                 {runs.map((r) => (
                   <tr>
-                    <td>{when(r.started_at)}</td>
                     <td>
                       <Status value={r.status} />
-                      {r.deleted_at && <span class="muted small"> · session deleted</span>}
                     </td>
+                    <td class="muted">{r.error ?? (r.deleted_at ? "Session deleted" : "")}</td>
                     <td class="num">{usd(r.cost_usd)}</td>
-                    <td class="muted small">{r.error}</td>
+                    <td class="num muted" style="width:90px">
+                      {when(r.started_at)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -218,6 +201,27 @@ export function caseRoutes(app: Hono<AdminEnv>) {
           )}
         </Card>
       </>,
+      {
+        crumb: (
+          <>
+            <a href="/admin/cases">Cases</a> › <b>#{id}</b>
+          </>
+        ),
+        actions: kase.status !== "closed" && (
+          <>
+            <form method="post" action={`/admin/cases/${id}/close`}>
+              <button class="ghost">Close</button>
+            </form>
+            <form
+              method="post"
+              action={`/admin/cases/${id}/purge`}
+              hx-confirm="Delete this case's messages and files? Reports are kept."
+            >
+              <button class="danger">Purge</button>
+            </form>
+          </>
+        ),
+      },
     );
   });
 

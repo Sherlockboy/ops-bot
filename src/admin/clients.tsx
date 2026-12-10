@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import { Db, type Client } from "../lib/db";
 import { telegram } from "../lib/telegram";
-import { Badge, Card, Empty, Field, Flash, Title } from "../ui/components";
+import { Badge, Card, Empty, Field, Flash } from "../ui/components";
 import { back, flashOf, render, type AdminEnv } from "./app";
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{1,31}$/;
@@ -74,30 +74,30 @@ export function clientRoutes(app: Hono<AdminEnv>) {
       "Clients",
       "/admin/clients",
       <>
-        <Title title="Clients" sub="Each client has its own Telegram topic and settings." />
         <Flash {...flashOf(c)} />
-        <Card>
+        <Card title={`${clients.length} client${clients.length === 1 ? "" : "s"}`} flush>
           {clients.length ? (
             <table>
-              <thead>
-                <tr>
-                  <th>Client</th>
-                  <th>Repos</th>
-                  <th>Linear</th>
-                  <th>Topic</th>
-                  <th />
-                </tr>
-              </thead>
               <tbody>
                 {clients.map((cl) => (
                   <tr>
                     <td>
-                      <a href={`/admin/clients/${cl.slug}`}>{cl.name}</a> <span class="muted">#{cl.slug}</span>
+                      <a href={`/admin/clients/${cl.slug}`}>
+                        <span class="title">{cl.name}</span>
+                        <span class="faint"> #{cl.slug}</span>
+                      </a>
                     </td>
-                    <td class="small">{cl.repos.join(", ") || <span class="muted">none</span>}</td>
-                    <td class="small">{cl.linear_teams.join(", ") || <span class="muted">none</span>}</td>
-                    <td>{cl.topic_id ? <Badge tone="good">yes</Badge> : <Badge tone="warn">missing</Badge>}</td>
-                    <td>{cl.active ? null : <Badge>inactive</Badge>}</td>
+                    <td class="muted small">{cl.repos.join(", ") || "No repos"}</td>
+                    <td class="muted small">{cl.linear_teams.join(", ")}</td>
+                    <td class="num">
+                      {!cl.active ? (
+                        <Badge>Inactive</Badge>
+                      ) : cl.topic_id ? (
+                        <Badge tone="good">Topic</Badge>
+                      ) : (
+                        <Badge tone="warn">No topic</Badge>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -106,16 +106,19 @@ export function clientRoutes(app: Hono<AdminEnv>) {
             <Empty>No clients yet.</Empty>
           )}
         </Card>
-        <Card title="Add a client">
-          <form method="post" action="/admin/clients" class="stack">
-            <div class="grid">
-              <Field label="Slug" name="slug" placeholder="acme" required hint="Lowercase; used as #acme in Telegram" />
+        <Card title="New client">
+          <form method="post" action="/admin/clients" class="row" style="align-items:flex-end">
+            <div style="width:160px">
+              <Field label="Slug" name="slug" placeholder="acme" required />
+            </div>
+            <div style="flex:1;min-width:200px">
               <Field label="Name" name="name" placeholder="Acme Corp" required />
             </div>
-            <div>
-              <button>Add client and create topic</button>
-            </div>
+            <button>Add client</button>
           </form>
+          <p class="sub small" style="margin-top:8px">
+            The slug is used as #acme in Telegram. A topic is created for the client.
+          </p>
         </Card>
       </>,
     );
@@ -148,31 +151,34 @@ export function clientRoutes(app: Hono<AdminEnv>) {
       client.name,
       "/admin/clients",
       <>
-        <Title
-          title={client.name}
-          sub={`#${client.slug}`}
-          actions={
-            <>
-              <a class="button ghost" href={`/admin/cases?client=${client.slug}`}>
-                Cases
-              </a>
-              {!client.topic_id && (
-                <form method="post" action={`/admin/clients/${client.slug}/topic`}>
-                  <button class="ghost">Create topic</button>
-                </form>
-              )}
-              <form method="post" action={`/admin/clients/${client.slug}/active`}>
-                <input type="hidden" name="active" value={client.active ? "0" : "1"} />
-                <button class={client.active ? "danger" : "ghost"}>{client.active ? "Deactivate" : "Reactivate"}</button>
-              </form>
-            </>
-          }
-        />
         <Flash {...flashOf(c)} />
         <Card>
           <ClientForm client={client} />
         </Card>
       </>,
+      {
+        crumb: (
+          <>
+            <a href="/admin/clients">Clients</a> › <b>{client.name}</b>
+          </>
+        ),
+        actions: (
+          <>
+            <a class="button ghost" href={`/admin/cases?client=${client.slug}`}>
+              Cases
+            </a>
+            {!client.topic_id && (
+              <form method="post" action={`/admin/clients/${client.slug}/topic`}>
+                <button class="ghost">Create topic</button>
+              </form>
+            )}
+            <form method="post" action={`/admin/clients/${client.slug}/active`}>
+              <input type="hidden" name="active" value={client.active ? "0" : "1"} />
+              <button class={client.active ? "danger" : "ghost"}>{client.active ? "Deactivate" : "Reactivate"}</button>
+            </form>
+          </>
+        ),
+      },
     );
   });
 

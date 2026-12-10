@@ -3,7 +3,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Child } from "hono/jsx";
 import type { Env } from "../env";
 import { consumeLoginToken, createSession, SESSION_COOKIE, SESSION_TTL_MS, signingKey, verifySession } from "../lib/session";
-import { Card, Page, type NavItem } from "../ui/components";
+import { BarePage, Card, Icon, Page, type NavItem } from "../ui/components";
 import { HTMX_JS } from "../ui/htmx";
 import { caseRoutes } from "./cases";
 import { clientRoutes } from "./clients";
@@ -15,15 +15,24 @@ export type AdminEnv = { Bindings: Env };
 export type AdminContext = Context<AdminEnv>;
 
 const NAV: NavItem[] = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/clients", label: "Clients" },
-  { href: "/admin/cases", label: "Cases" },
-  { href: "/admin/kb", label: "Knowledge base" },
-  { href: "/admin/usage", label: "Usage" },
+  { href: "/admin", label: "Overview", icon: "home", key: "o" },
+  { href: "/admin/clients", label: "Clients", icon: "users", key: "l" },
+  { href: "/admin/cases", label: "Cases", icon: "inbox", key: "c" },
+  { href: "/admin/kb", label: "Knowledge base", icon: "book", key: "k" },
+  { href: "/admin/usage", label: "Usage", icon: "chart", key: "u" },
 ];
 
-/** Renders a full dashboard page. `active` highlights the nav item. */
-export async function render(c: AdminContext, title: string, active: string, body: Child) {
+/**
+ * Renders a full dashboard page. `active` highlights the nav item; `crumb` replaces
+ * the page name in the top bar (e.g. "Cases › #12"); `actions` sit on the right of it.
+ */
+export async function render(
+  c: AdminContext,
+  title: string,
+  active: string,
+  body: Child,
+  top: { crumb?: Child; actions?: Child } = {},
+) {
   const page = (
     <Page
       title={title}
@@ -31,13 +40,18 @@ export async function render(c: AdminContext, title: string, active: string, bod
       assets="/admin/assets"
       nav={NAV}
       active={active}
-      right={
+      boost
+      crumb={top.crumb}
+      actions={top.actions}
+      sidebarFooter={
         <form method="post" action="/admin/logout">
-          <button class="ghost">Log out</button>
+          <button class="plain">
+            <Icon name="logout" /> Log out
+          </button>
         </form>
       }
     >
-      <div hx-boost="true">{body}</div>
+      {body}
     </Page>
   );
   return c.html(`<!doctype html>${await page.toString()}`);
@@ -58,9 +72,9 @@ export function flashOf(c: AdminContext): { ok: boolean; message: string | null 
 
 async function bare(c: AdminContext, title: string, body: Child, status: 200 | 401 = 200) {
   const page = (
-    <Page title={title} brand="ops-bot" assets="/admin/assets">
-      <div style="max-width:440px;margin:48px auto">{body}</div>
-    </Page>
+    <BarePage title={title} brand="ops-bot">
+      {body}
+    </BarePage>
   );
   return c.html(`<!doctype html>${await page.toString()}`, status);
 }
@@ -85,10 +99,14 @@ export function adminApp() {
     bare(
       c,
       "Log in",
-      <Card title="Open the dashboard">
+      <Card>
+        <h1>Open the dashboard</h1>
+        <p class="sub" style="margin-bottom:14px">
+          You'll stay logged in on this browser for 7 days.
+        </p>
         <form method="post" action="/admin/login">
           <input type="hidden" name="t" value={c.req.query("t") ?? ""} />
-          <button>Continue</button>
+          <button style="width:100%;justify-content:center">Continue</button>
         </form>
       </Card>,
     ),
@@ -154,9 +172,10 @@ export function adminApp() {
 
 function LoginHelp({ message }: { message?: string }) {
   return (
-    <Card title="Log in with Telegram">
+    <Card>
+      <h1>Log in with Telegram</h1>
       {message && <p>{message}</p>}
-      <p class="muted">
+      <p class="sub" style="margin:8px 0 0">
         Send <code>/dashboard</code> to your bot. It replies with a one-time link that is valid for 10 minutes.
       </p>
     </Card>

@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import { cleanupSessions } from "../cron";
 import { Db } from "../lib/db";
 import { usageSummary } from "../lib/usage";
-import { Card, Empty, Flash, Meter, Stat, Status, Title, usd, when } from "../ui/components";
+import { Card, Empty, Flash, Meter, Stat, Status, usd, when } from "../ui/components";
 import { back, flashOf, render, type AdminContext, type AdminEnv } from "./app";
 
 async function liveSessions(c: AdminContext) {
@@ -15,12 +15,15 @@ async function liveSessions(c: AdminContext) {
             {runs.map((r) => (
               <tr>
                 <td>
-                  <a href={`/admin/cases/${r.case_id}`}>Case #{r.case_id}</a> <span class="muted">{r.client_slug}</span>
+                  <a href={`/admin/cases/${r.case_id}`}>
+                    <span class="id">#{r.case_id}</span>
+                    <span class="title">{r.client_slug}</span>
+                  </a>
                 </td>
                 <td>
                   <Status value={r.status} />
                 </td>
-                <td class="muted">started {when(r.started_at)}</td>
+                <td class="muted">Started {when(r.started_at)}</td>
                 <td class="num">
                   <form
                     method="post"
@@ -50,71 +53,79 @@ export function usageRoutes(app: Hono<AdminEnv>) {
       "Usage",
       "/admin/usage",
       <>
-        <Title
-          title="Usage"
-          sub={`Credit cycle since ${usage.since.toISOString().slice(0, 10)}. Figures are this bot's own estimates.`}
-        />
         <Flash {...flashOf(c)} />
         <div class="grid">
-          <Stat label="Credit used" value={`${usd(usage.total)} / $${usage.credit}`}>
+          <Stat
+            label={`Credit used since ${usage.since.toISOString().slice(0, 10)}`}
+            value={`${usd(usage.total)} / $${usage.credit}`}
+          >
             <Meter share={usage.share} />
           </Stat>
           <Stat label="Investigations" value={usd(usage.investigate)} />
           <Stat label="Questions" value={usd(usage.ask)} />
           <Stat label="Screenshots" value={usd(usage.ingest)} />
         </div>
+        <p class="sub small" style="margin:-4px 0 14px">
+          Estimates from this bot's own runs. The Claude Console shows the exact figures.
+        </p>
 
         <Card
-          title={
-            <span class="row between">
-              <span>Agent sessions</span>
-              <form method="post" action="/admin/usage/cleanup">
-                <button class="ghost">Run cleanup now</button>
-              </form>
-            </span>
+          title="Agent sessions"
+          actions={
+            <form method="post" action="/admin/usage/cleanup">
+              <button class="ghost">Run cleanup now</button>
+            </form>
           }
+          flush
         >
           {live}
         </Card>
 
         <Card
-          title={
-            <span class="row between">
-              <span>Runs</span>
-              <span class="row small">
-                {["", "investigate", "ask", "ingest"].map((k) => (
-                  <a
-                    href={k ? `/admin/usage?kind=${k}` : "/admin/usage"}
-                    style={k === (kind ?? "") ? "font-weight:650" : undefined}
-                  >
-                    {k || "all"}
-                  </a>
-                ))}
-              </span>
+          title="Runs"
+          actions={
+            <span class="row small">
+              {["", "investigate", "ask", "ingest"].map((k) => (
+                <a
+                  href={k ? `/admin/usage?kind=${k}` : "/admin/usage"}
+                  style={k === (kind ?? "") ? "font-weight:650" : undefined}
+                >
+                  {k || "all"}
+                </a>
+              ))}
             </span>
           }
+          flush
         >
           {runs.length ? (
             <table>
               <thead>
                 <tr>
-                  <th>Started</th>
                   <th>Kind</th>
                   <th>Client</th>
                   <th>Status</th>
                   <th class="num">Cost</th>
+                  <th class="num">Started</th>
                 </tr>
               </thead>
               <tbody>
                 {runs.map((r) => (
                   <tr>
-                    <td>{when(r.started_at)}</td>
-                    <td>{r.case_id ? <a href={`/admin/cases/${r.case_id}`}>{r.kind}</a> : r.kind}</td>
-                    <td>{r.client_slug ?? <span class="muted">—</span>}</td>
+                    <td>
+                      {r.case_id ? (
+                        <a href={`/admin/cases/${r.case_id}`}>
+                          <span class="title">{r.kind}</span> <span class="id">#{r.case_id}</span>
+                        </a>
+                      ) : (
+                        r.kind
+                      )}
+                    </td>
+                    <td class="muted">{r.client_slug ?? "—"}</td>
                     <td>
                       <Status value={r.status} />
                     </td>
                     <td class="num">{usd(r.cost_usd)}</td>
+                    <td class="num muted">{when(r.started_at)}</td>
                   </tr>
                 ))}
               </tbody>

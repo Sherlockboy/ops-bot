@@ -2,7 +2,7 @@ import { Db } from "../lib/db";
 import { googleEnabled } from "../lib/google";
 import { enabledMcpServers } from "../lib/mcp-servers";
 import { usageSummary } from "../lib/usage";
-import { Badge, Card, Empty, Meter, Stat, Status, Title, usd, when } from "../ui/components";
+import { Badge, Card, Empty, Meter, Stat, Status, usd, when } from "../ui/components";
 import { render, type AdminContext } from "./app";
 
 export async function overview(c: AdminContext) {
@@ -27,9 +27,11 @@ export async function overview(c: AdminContext) {
     "Overview",
     "/admin",
     <>
-      <Title title="Overview" sub={`Credit cycle since ${usage.since.toISOString().slice(0, 10)}`} />
       <div class="grid">
-        <Stat label="Credit used" value={`${usd(usage.total)} / $${usage.credit}`}>
+        <Stat
+          label={`Credit used since ${usage.since.toISOString().slice(0, 10)}`}
+          value={`${usd(usage.total)} / $${usage.credit}`}
+        >
           <Meter share={usage.share} />
         </Stat>
         <Stat label="Open cases" value={counts.openCases} />
@@ -37,43 +39,56 @@ export async function overview(c: AdminContext) {
         <Stat label="Knowledge base items" value={counts.kbItems} />
       </div>
 
-      <Card title="Running investigations">
+      <Card title="Running" flush>
         {active.length ? (
           <table>
             <tbody>
               {active.map((r) => (
                 <tr>
                   <td>
-                    <a href={`/admin/cases/${r.case_id}`}>Case #{r.case_id}</a>
+                    <a href={`/admin/cases/${r.case_id}`}>
+                      <span class="id">#{r.case_id}</span>
+                      <span class="title">{r.client_slug}</span>
+                    </a>
                   </td>
-                  <td>{r.client_slug}</td>
                   <td>
                     <Status value={r.status} />
                   </td>
-                  <td class="muted">started {when(r.started_at)}</td>
+                  <td class="num muted">{when(r.started_at)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
-          <Empty>Nothing running.</Empty>
+          <Empty>No investigations running.</Empty>
         )}
       </Card>
 
-      <Card title="Recent cases">
+      <Card
+        title="Recent cases"
+        actions={
+          <a class="link small" href="/admin/cases">
+            View all
+          </a>
+        }
+        flush
+      >
         {cases.length ? (
           <table>
             <tbody>
               {cases.map((k) => (
                 <tr>
                   <td>
-                    <a href={`/admin/cases/${k.id}`}>#{k.id}</a> {k.title ?? <span class="muted">untitled</span>}
+                    <a href={`/admin/cases/${k.id}`}>
+                      <span class="id">#{k.id}</span>
+                      <span class="title">{k.title ?? "Untitled"}</span>
+                    </a>
                   </td>
-                  <td>{k.client_slug}</td>
+                  <td class="muted">{k.client_slug}</td>
                   <td>
                     <Status value={k.status} />
                   </td>
-                  <td class="muted">{when(k.updated_at)}</td>
+                  <td class="num muted">{when(k.updated_at)}</td>
                 </tr>
               ))}
             </tbody>
@@ -86,13 +101,11 @@ export async function overview(c: AdminContext) {
       <Card title="Integrations">
         <div class="row">
           {integrations.map(([name, on]) => (
-            <Badge tone={on ? "good" : undefined}>
-              {name}: {on ? "on" : "off"}
-            </Badge>
+            <Badge tone={on ? "good" : undefined}>{name}</Badge>
           ))}
         </div>
-        <p class="muted small" style="margin:12px 0 0">
-          Integrations turn on when their token is set. Change tokens with <code>npm run setup</code>.
+        <p class="sub small" style="margin-top:10px">
+          An integration is on when its token is set. Change tokens with <code>npm run setup</code>.
         </p>
       </Card>
     </>,

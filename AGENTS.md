@@ -64,7 +64,7 @@ These are the product's promises. A change that weakens one needs an explicit de
 - **Telegram text:** plain text, no parse mode. Long text goes through `splitMessage`; topic sends fall back to the main chat (see `send`).
 - **Money:** Managed Agents cost comes from `session.usage.list_cost` (cents as a string). Messages API cost is estimated with `src/lib/pricing.ts`; update its table when prices change. Every paid call writes a row to `runs`.
 - **Database:** change the schema only with a new numbered file in `migrations/`. Never edit an applied migration.
-- **UI:** server-rendered Hono JSX with htmx, no client-side framework and no build step. Reuse `src/ui/components.tsx` and the CSS variables in `src/ui/styles.ts`. Don't load anything from a CDN; regenerate `src/ui/htmx.ts` with `npm run vendor:htmx` after updating htmx. Never show secrets in a page; the wizard shows "Saved" instead.
+- **UI:** server-rendered Hono JSX with htmx, no client-side framework and no build step. The look is compact and dark-first (light follows the system): a left sidebar, a top bar with breadcrumb and actions, edge-to-edge lists in `Card flush`, status as `Status` dots. Reuse `src/ui/components.tsx` and the CSS variables in `src/ui/styles.ts`; don't add web fonts or icon libraries (icons are inline SVG paths in `ICONS`). Don't load anything from a CDN; regenerate `src/ui/htmx.ts` with `npm run vendor:htmx` after updating htmx. Never show secrets in a page; the wizard shows "Saved" instead.
 - **Dashboard writes** use POST forms that redirect back with `?ok=` or `?err=` (see `back()` in `src/admin/app.tsx`). Destructive buttons need `hx-confirm`.
 
 ## Common changes

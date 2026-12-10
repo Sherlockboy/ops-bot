@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
-import { addKbItem, deleteKbItem, getKbItem, kbNamespaces, listKbItems, searchKb, type KbItem } from "../lib/kb";
 import { Db } from "../lib/db";
+import { addKbItem, deleteKbItem, getKbItem, kbNamespaces, listKbItems, searchKb, type KbItem } from "../lib/kb";
 import { Badge, Card, Empty, Field, Flash, Title, when } from "../ui/components";
 import { back, flashOf, render, type AdminEnv } from "./app";
 
@@ -21,16 +21,10 @@ export function kbRoutes(app: Hono<AdminEnv>) {
       "Knowledge base",
       "/admin/kb",
       <>
-        <Title title="Knowledge base" sub="Reports, notes and saved answers the agent can search." />
         <Flash {...flashOf(c)} />
-        <form method="get" action="/admin/kb" class="row" style="margin-bottom:16px">
-          <input
-            name="q"
-            value={q}
-            placeholder="Search by meaning, e.g. 'payment webhook timeouts'"
-            style="flex:1;min-width:240px"
-          />
-          <select name="ns" style="width:auto">
+        <form method="get" action="/admin/kb" class="toolbar">
+          <input name="q" value={q} placeholder="Search by meaning…  ( / )" />
+          <select name="ns">
             <option value="">All namespaces</option>
             {allNs.map((n) => (
               <option value={n} selected={n === ns}>
@@ -38,7 +32,7 @@ export function kbRoutes(app: Hono<AdminEnv>) {
               </option>
             ))}
           </select>
-          <select name="type" style="width:auto">
+          <select name="type">
             <option value="">Any type</option>
             {TYPES.map((t) => (
               <option value={t} selected={t === type}>
@@ -46,22 +40,25 @@ export function kbRoutes(app: Hono<AdminEnv>) {
               </option>
             ))}
           </select>
-          <button>{q ? "Search" : "Filter"}</button>
+          <button class="ghost">{q ? "Search" : "Filter"}</button>
         </form>
 
-        <Card>
+        <Card flush>
           {hits ? (
             hits.length ? (
               <table>
                 <tbody>
                   {hits.map((h) => (
                     <tr>
-                      <td>
-                        <a href={`/admin/kb/${h.itemId}`}>{h.title ?? `Item ${h.itemId}`}</a>{" "}
-                        <span class="muted small">
-                          {h.namespace} · {h.type} · score {h.score.toFixed(2)}
+                      <td class="top">
+                        <a href={`/admin/kb/${h.itemId}`} class="title">
+                          {h.title ?? `Item ${h.itemId}`}
+                        </a>
+                        <span class="faint small">
+                          {" "}
+                          · {h.namespace} · {h.type} · {h.score.toFixed(2)}
                         </span>
-                        <div class="muted small">{h.text.replace(/\s+/g, " ").slice(0, 240)}</div>
+                        <div class="muted small">{h.text.replace(/\s+/g, " ").slice(0, 220)}</div>
                       </td>
                     </tr>
                   ))}
@@ -77,10 +74,10 @@ export function kbRoutes(app: Hono<AdminEnv>) {
           )}
         </Card>
 
-        <Card title="Add a note">
-          <form method="post" action="/admin/kb" class="stack">
-            <div class="grid">
-              <label>
+        <Card title="New note">
+          <form method="post" action="/admin/kb" class="stack" style="max-width:none">
+            <div class="row" style="align-items:flex-end">
+              <label style="width:180px">
                 Namespace
                 <select name="ns" required>
                   {allNs.map((n) => (
@@ -88,7 +85,9 @@ export function kbRoutes(app: Hono<AdminEnv>) {
                   ))}
                 </select>
               </label>
-              <Field label="Title" name="title" placeholder="Deploy checklist" />
+              <div style="flex:1;min-width:200px">
+                <Field label="Title" name="title" placeholder="Deploy checklist" />
+              </div>
             </div>
             <Field label="Text" name="body" textarea required />
             <Field label="Source URL (optional)" name="url" type="url" />
@@ -121,34 +120,43 @@ export function kbRoutes(app: Hono<AdminEnv>) {
   app.get("/kb/:id", async (c) => {
     const item = await getKbItem(c.env, Number(c.req.param("id")));
     if (!item) return c.notFound();
+    const title = item.title ?? `Item ${item.id}`;
     return render(
       c,
-      item.title ?? `Item ${item.id}`,
+      title,
       "/admin/kb",
       <>
         <Title
-          title={item.title ?? `Item ${item.id}`}
+          title={title}
           sub={
-            <>
-              <Badge>{item.type}</Badge> {item.namespace} · saved {when(item.created_at)}
+            <span class="row" style="gap:14px">
+              <Badge>{item.type}</Badge>
+              <span>{item.namespace}</span>
+              <span>Saved {when(item.created_at)}</span>
               {item.source_url && (
-                <>
-                  {" · "}
-                  <a href={item.source_url}>source</a>
-                </>
+                <a class="link" href={item.source_url}>
+                  Source
+                </a>
               )}
-            </>
-          }
-          actions={
-            <form method="post" action={`/admin/kb/${item.id}/delete`} hx-confirm="Delete this item from the knowledge base?">
-              <button class="danger">Delete</button>
-            </form>
+            </span>
           }
         />
         <Card>
           <pre class="box">{item.body}</pre>
         </Card>
       </>,
+      {
+        crumb: (
+          <>
+            <a href="/admin/kb">Knowledge base</a> › <b>{title}</b>
+          </>
+        ),
+        actions: (
+          <form method="post" action={`/admin/kb/${item.id}/delete`} hx-confirm="Delete this item from the knowledge base?">
+            <button class="danger">Delete</button>
+          </form>
+        ),
+      },
     );
   });
 
@@ -161,25 +169,21 @@ export function kbRoutes(app: Hono<AdminEnv>) {
 function ItemTable({ items }: { items: KbItem[] }) {
   return (
     <table>
-      <thead>
-        <tr>
-          <th>Item</th>
-          <th>Namespace</th>
-          <th>Type</th>
-          <th>Saved</th>
-        </tr>
-      </thead>
       <tbody>
         {items.map((i) => (
           <tr>
             <td>
-              <a href={`/admin/kb/${i.id}`}>{i.title ?? i.body.slice(0, 80)}</a>
+              <a href={`/admin/kb/${i.id}`} class="title">
+                {i.title ?? i.body.slice(0, 80)}
+              </a>
             </td>
-            <td>{i.namespace}</td>
+            <td class="muted">{i.namespace}</td>
             <td>
               <Badge>{i.type}</Badge>
             </td>
-            <td class="muted">{when(i.created_at)}</td>
+            <td class="num muted" style="width:90px">
+              {when(i.created_at)}
+            </td>
           </tr>
         ))}
       </tbody>

@@ -19,7 +19,7 @@ import {
   type Check,
 } from "./checks";
 import { createResources, d1Configured, deploy, npmScript, whoami, type StepLog } from "./cloudflare";
-import { Log, Result, Secret, Section, STEPS, TestButton, wizardPage, type StepId, type StepState } from "./pages";
+import { Log, Result, Secret, Section, STEPS, Tested, wizardPage, type StepId, type StepState } from "./pages";
 
 const PORT = Number(process.env.SETUP_PORT ?? 8788);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -97,7 +97,7 @@ app.get("/step/telegram", (c) => {
     c,
     "telegram",
     <Section title="Create the bot">
-      <ol class="small muted" style="margin-top:0">
+      <ol class="steps-text">
         <li>
           In Telegram, message <a href="https://t.me/BotFather">@BotFather</a>, send <code>/newbot</code> and copy the token.
         </li>
@@ -105,24 +105,27 @@ app.get("/step/telegram", (c) => {
         <li>Send any message to your new bot, then use "Find my id" below.</li>
       </ol>
       <form method="post" action="/save/telegram" class="stack">
-        <Secret label="Bot token" name="TELEGRAM_BOT_TOKEN" saved={Boolean(v.TELEGRAM_BOT_TOKEN)} placeholder="123456:ABC..." />
-        <TestButton check="telegram" fields={["TELEGRAM_BOT_TOKEN"]} />
-        <label>
-          Your Telegram user id
-          <input id="owner" name="OWNER_TELEGRAM_ID" value={v.OWNER_TELEGRAM_ID ?? ""} placeholder="123456789" />
-          <span class="hint">Only this user can use the bot and the dashboard.</span>
-        </label>
-        <div class="row">
-          <button
-            type="button"
-            class="ghost"
-            hx-post="/check/owner"
-            hx-include="[name=TELEGRAM_BOT_TOKEN]"
-            hx-target="#check-owner"
-          >
-            Find my id
-          </button>
-          <span id="check-owner" class="result" />
+        <Tested check="telegram" fields={["TELEGRAM_BOT_TOKEN"]}>
+          <Secret label="Bot token" name="TELEGRAM_BOT_TOKEN" saved={Boolean(v.TELEGRAM_BOT_TOKEN)} placeholder="123456:ABC..." />
+        </Tested>
+        <div class="inline">
+          <label>
+            Your Telegram user id
+            <input id="owner" name="OWNER_TELEGRAM_ID" value={v.OWNER_TELEGRAM_ID ?? ""} placeholder="123456789" />
+            <span class="hint">Only this user can use the bot and the dashboard.</span>
+          </label>
+          <div class="test">
+            <button
+              type="button"
+              class="ghost"
+              hx-post="/check/owner"
+              hx-include="[name=TELEGRAM_BOT_TOKEN]"
+              hx-target="#check-owner"
+            >
+              Find my id
+            </button>
+            <span id="check-owner" class="result" />
+          </div>
         </div>
         <div>
           <button>Save</button>
@@ -137,7 +140,7 @@ app.get("/step/claude", (c) =>
     c,
     "claude",
     <Section title="API key">
-      <p class="small muted" style="margin-top:0">
+      <p class="sub" style="margin:0 0 12px">
         Use a key from the Claude Console organization linked to your Max, Ultra or Team plan, so its monthly API credit pays for
         the bot. The bot never uses your Claude subscription.{" "}
         <a href="https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans">
@@ -145,13 +148,14 @@ app.get("/step/claude", (c) =>
         </a>
       </p>
       <form method="post" action="/save/claude" class="stack">
-        <Secret
-          label="Anthropic API key"
-          name="ANTHROPIC_API_KEY"
-          saved={Boolean(vars().ANTHROPIC_API_KEY)}
-          placeholder="sk-ant-..."
-        />
-        <TestButton check="claude" fields={["ANTHROPIC_API_KEY"]} />
+        <Tested check="claude" fields={["ANTHROPIC_API_KEY"]}>
+          <Secret
+            label="Anthropic API key"
+            name="ANTHROPIC_API_KEY"
+            saved={Boolean(vars().ANTHROPIC_API_KEY)}
+            placeholder="sk-ant-..."
+          />
+        </Tested>
         <div>
           <button>Save</button>
         </div>
@@ -166,39 +170,43 @@ app.get("/step/integrations", (c) => {
     c,
     "integrations",
     <Section title="Read-only tokens">
-      <p class="small muted" style="margin-top:0">
+      <p class="sub" style="margin:0 0 12px">
         Each one is optional. Leave it empty and the agent won't use that source. Give every token read access only.
       </p>
       <form method="post" action="/save/integrations" class="stack">
-        <Secret
-          label="Linear API key"
-          name="LINEAR_API_KEY"
-          saved={Boolean(v.LINEAR_API_KEY)}
-          hint="Settings → Security & access → Personal API keys"
-        />
-        <TestButton check="linear" fields={["LINEAR_API_KEY"]} />
-        <Secret
-          label="Sentry auth token"
-          name="SENTRY_TOKEN"
-          saved={Boolean(v.SENTRY_TOKEN)}
-          hint="Scopes: org:read, project:read, event:read"
-        />
-        <TestButton check="sentry" fields={["SENTRY_TOKEN"]} />
-        <Secret
-          label="GitHub token"
-          name="GITHUB_TOKEN"
-          saved={Boolean(v.GITHUB_TOKEN)}
-          hint="Fine-grained: Contents, Issues, Metadata read-only"
-        />
-        <TestButton check="github" fields={["GITHUB_TOKEN"]} />
+        <Tested check="linear" fields={["LINEAR_API_KEY"]}>
+          <Secret
+            label="Linear API key"
+            name="LINEAR_API_KEY"
+            saved={Boolean(v.LINEAR_API_KEY)}
+            hint="Settings → Security & access → Personal API keys"
+          />
+        </Tested>
+        <Tested check="sentry" fields={["SENTRY_TOKEN"]}>
+          <Secret
+            label="Sentry auth token"
+            name="SENTRY_TOKEN"
+            saved={Boolean(v.SENTRY_TOKEN)}
+            hint="Scopes: org:read, project:read, event:read"
+          />
+        </Tested>
+        <Tested check="github" fields={["GITHUB_TOKEN"]}>
+          <Secret
+            label="GitHub token"
+            name="GITHUB_TOKEN"
+            saved={Boolean(v.GITHUB_TOKEN)}
+            hint="Fine-grained: Contents, Issues, Metadata read-only"
+          />
+        </Tested>
         <Secret
           label="GitLab token"
           name="GITLAB_TOKEN"
           saved={Boolean(v.GITLAB_TOKEN)}
           hint="Scopes: read_api, read_repository"
         />
-        <Field label="GitLab host" name="GITLAB_HOST" value={v.GITLAB_HOST ?? "gitlab.com"} />
-        <TestButton check="gitlab" fields={["GITLAB_TOKEN", "GITLAB_HOST"]} />
+        <Tested check="gitlab" fields={["GITLAB_TOKEN", "GITLAB_HOST"]}>
+          <Field label="GitLab host" name="GITLAB_HOST" value={v.GITLAB_HOST ?? "gitlab.com"} />
+        </Tested>
         <div>
           <button>Save</button>
         </div>
@@ -214,7 +222,7 @@ app.get("/step/google", (c) => {
     "google",
     <>
       <Section title="1. OAuth client">
-        <ol class="small muted" style="margin-top:0">
+        <ol class="steps-text">
           <li>
             In the <a href="https://console.cloud.google.com">Google Cloud console</a>, create a project and enable the Google
             Drive API.
@@ -235,7 +243,7 @@ app.get("/step/google", (c) => {
         </form>
       </Section>
       <Section title="2. Sign in">
-        <p class="small muted" style="margin-top:0">
+        <p class="sub" style="margin:0 0 12px">
           The bot gets read access to Drive and write access only to files it creates.
         </p>
         {v.GOOGLE_CLIENT_ID && v.GOOGLE_CLIENT_SECRET ? (
@@ -266,7 +274,7 @@ app.get("/step/cloudflare", async (c) => {
         )}
       </Section>
       <Section title="2. Create resources">
-        <p class="small muted" style="margin-top:0">
+        <p class="sub" style="margin:0 0 12px">
           Creates the D1 database, R2 bucket, queue and Vectorize index, then the database tables. Safe to run again.
         </p>
         <div class="row">
@@ -292,7 +300,7 @@ app.get("/step/deploy", (c) => {
         <p class="result bad">Finish these steps first: {blockers.join(", ")}.</p>
       ) : (
         <>
-          <ol class="small muted" style="margin-top:0">
+          <ol class="steps-text">
             <li>Deploy the Worker and save its URL.</li>
             <li>Create the agent, its environment and its credential vault.</li>
             <li>Upload secrets and deploy again.</li>

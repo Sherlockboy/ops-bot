@@ -22,6 +22,19 @@ Only the bot's owner can request a link, so only the owner can log in. There is 
 
 Investigations started from the dashboard post their progress and report in the client's Telegram topic, the same as `/investigate`.
 
+## Keyboard shortcuts
+
+| Keys | Action |
+| --- | --- |
+| `G` then `O` | Overview |
+| `G` then `L` | Clients |
+| `G` then `C` | Cases |
+| `G` then `K` | Knowledge base |
+| `G` then `U` | Usage |
+| `/` | Focus the search box |
+
+The dashboard follows your system's light or dark setting.
+
 ## Security
 
 - The session cookie is signed, `HttpOnly`, `Secure` and limited to `/admin`.
