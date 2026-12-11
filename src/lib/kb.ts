@@ -98,13 +98,10 @@ export async function searchKb(
   opts: { namespace?: string; type?: string; limit?: number } = {},
 ): Promise<KbHit[]> {
   const [vector] = await embed(env, [query]);
-  const filter: VectorizeVectorMetadataFilter = {};
-  if (opts.namespace) filter.namespace = opts.namespace;
-  if (opts.type) filter.type = opts.type;
-  const res = await env.VECTORS.query(vector!, {
-    topK: Math.min(opts.limit ?? 5, 20),
-    filter: Object.keys(filter).length ? filter : undefined,
-  });
+  const limit = Math.min(opts.limit ?? 5, 20);
+  // Filter by namespace and type in code rather than with Vectorize metadata indexes, which the
+  // Deploy to Cloudflare button can't create. Over-fetch so filtering still leaves enough matches.
+  const res = await env.VECTORS.query(vector!, { topK: opts.namespace || opts.type ? 50 : limit });
   if (!res.matches.length) return [];
 
   const ids = res.matches.map((m) => m.id);

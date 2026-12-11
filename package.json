@@ -13,7 +13,7 @@
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:migrate": "wrangler d1 migrations apply ops-bot --remote",
+    "db:migrate": "wrangler d1 migrations apply DB --remote",
     "secrets:push": "tsx scripts/push-secrets.ts",
     "google:auth": "tsx scripts/google-auth.ts",
     "agent:setup": "tsx scripts/setup-agent.ts",
@@ -22,7 +22,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "vendor:htmx": "tsx scripts/vendor-htmx.ts",
-    "setup": "tsx scripts/setup/server.tsx"
+    "setup": "tsx scripts/setup/server.tsx",
+    "predeploy": "wrangler d1 migrations apply DB --remote"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
@@ -39,5 +40,22 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.172.1"
+  },
+  "cloudflare": {
+    "label": "ops-bot",
+    "products": [
+      "Workers",
+      "D1",
+      "R2",
+      "Queues",
+      "Durable Objects",
+      "Vectorize",
+      "Workers AI"
+    ],
+    "bindings": {
+      "APP_SECRET": {
+        "description": "A long password you choose (20+ characters). It unlocks the web setup at **/admin** until you connect your Telegram account, and encrypts the tokens you enter there. Generate one with `openssl rand -hex 24`."
+      }
+    }
   }
 }

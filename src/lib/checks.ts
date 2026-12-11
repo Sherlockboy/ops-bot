@@ -1,4 +1,4 @@
-// Live checks for the tokens entered in the setup wizard. Each returns a one-line result.
+// Live checks for tokens entered in the web setup or the CLI wizard. Each returns a one-line result.
 import Anthropic from "@anthropic-ai/sdk";
 
 export interface Check {

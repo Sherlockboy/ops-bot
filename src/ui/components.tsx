@@ -2,7 +2,7 @@ import type { Child, PropsWithChildren } from "hono/jsx";
 import { HTMX_VERSION } from "./htmx";
 import { CSS, SHORTCUTS_JS } from "./styles";
 
-export type IconName = "home" | "users" | "inbox" | "book" | "chart" | "logout";
+export type IconName = "home" | "users" | "inbox" | "book" | "chart" | "gear" | "logout";
 
 // 16px stroke icons, drawn for this project.
 const ICONS: Record<IconName, string> = {
@@ -12,6 +12,7 @@ const ICONS: Record<IconName, string> = {
   inbox: "M2 9.5 4 3h8l2 6.5V13H2zM2 9.5h3.5l1 1.5h3l1-1.5H14",
   book: "M3 2.5h7.5a2 2 0 0 1 2 2V13.5H5a2 2 0 0 1-2-2zM3 11.5a2 2 0 0 1 2-2h7.5",
   chart: "M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5",
+  gear: "M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4",
   logout: "M6 2.5H3.5v11H6M10 5l3 3-3 3M13 8H6",
 };
 

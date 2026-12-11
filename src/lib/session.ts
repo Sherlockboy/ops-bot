@@ -22,6 +22,11 @@ export async function sha256(text: string): Promise<string> {
   return b64url(await crypto.subtle.digest("SHA-256", enc.encode(text)));
 }
 
+/** The secret the session key is derived from: APP_SECRET when set (web setup), else the webhook secret (CLI setup). */
+export function sessionSecret(env: { APP_SECRET?: string; TELEGRAM_WEBHOOK_SECRET?: string }): string {
+  return env.APP_SECRET || env.TELEGRAM_WEBHOOK_SECRET || "";
+}
+
 /** Derives the cookie-signing key from an existing secret, so no new secret is needed. */
 export async function signingKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey(

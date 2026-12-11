@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 export const ROOT = resolve(import.meta.dirname, "..");
 const DEV_VARS = resolve(ROOT, ".dev.vars");
 const WRANGLER = resolve(ROOT, "wrangler.jsonc");
-export const PLACEHOLDER_D1 = "REPLACE_WITH_D1_ID";
+export const PLACEHOLDER_D1 = "00000000-0000-0000-0000-000000000000";
 
 /** Creates .dev.vars from the example if it doesn't exist yet. */
 export function ensureDevVars() {

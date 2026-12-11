@@ -1,85 +1,79 @@
 # Setup
 
-The easiest way to set up the bot is the wizard:
+There are three ways to set up the bot. They end in the same place.
+
+| Way | Best for | Where tokens are kept |
+| --- | --- | --- |
+| [Deploy button + web setup](#deploy-button-and-web-setup) | Most people. Everything happens in the browser. | Encrypted in D1 |
+| [Setup wizard](#setup-wizard-on-your-computer) (`npm run setup`) | Working from a clone of the repo | Worker secrets |
+| [By hand](#by-hand) | Full control, or when something needs fixing | Worker secrets |
+
+You need these first, whichever way you choose:
+
+- A Cloudflare account (the free plan is enough). If it has no `workers.dev` subdomain yet, pick one under **Workers & Pages**.
+- A Telegram bot. Message [@BotFather](https://t.me/BotFather), send `/newbot`, and copy the token. Then, in the bot's settings in @BotFather, turn on topics for private chats.
+- A Claude API key. If you have a Max, Ultra or Team plan, claim its monthly API credit by linking a Claude Console organization ([how](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans)), then create a key in that organization.
+
+## Deploy button and web setup
+
+1. Press **Deploy to Cloudflare** in the [README](../README.md). Cloudflare copies the repo to your GitHub account, creates the database, storage, queue, search index and Durable Object, and deploys the Worker.
+2. Cloudflare asks for one value, `APP_SECRET`: a long password you choose. It unlocks the web setup until you connect your Telegram account, and it encrypts the tokens you enter. Keep it somewhere safe; changing it later means entering your tokens again.
+3. Open `https://<your-worker>.workers.dev/admin`, enter `APP_SECRET`, and follow the steps:
+
+| Step | What you do |
+| --- | --- |
+| Telegram bot | Paste the bot token, press **Connect Telegram**, then **Get owner link**. Open the link in Telegram and tap Start: you become the bot's only user. |
+| Claude API | Paste the API key and save. |
+| Integrations | Optional. Paste read-only tokens for Linear, Sentry, GitHub and GitLab. Each has a Test button and a link to where the token is created. |
+| Google Drive | Optional. Create a Google OAuth client (the page shows the redirect URI to copy), save it, then press **Authorize with Google**. |
+| Agent | Press **Create agent**. It sets up the agent, its sandbox and a vault holding your integration tokens. |
+
+After you connect your Telegram account, `APP_SECRET` no longer logs you in. Send `/dashboard` to the bot for a login link. To change a token later, open **Settings** in the dashboard, save the new value, and press **Apply changes** on the Agent step.
+
+## Setup wizard on your computer
 
 ```bash
+git clone https://github.com/<you>/ops-bot && cd ops-bot
 npm install
+npx wrangler login
 npm run setup
 ```
 
-It opens `http://127.0.0.1:8788` in your browser and walks through seven steps. Each step saves to `.dev.vars` (git-ignored) and can test what you entered.
+The wizard opens `http://127.0.0.1:8788` and walks through seven steps. It saves to `.dev.vars` (git-ignored), creates the Cloudflare resources with Wrangler, deploys, creates the agent, uploads secrets and connects Telegram. It listens on `127.0.0.1` only and needs the one-time link printed in your terminal.
 
-| Step | What happens |
-| --- | --- |
-| Telegram bot | Save the bot token and find your user id. Webhook and MCP secrets are generated for you. |
-| Claude API | Save and test your Anthropic API key. |
-| Integrations | Optional read-only tokens for Linear, Sentry, GitHub and GitLab, each with a Test button. |
-| Google Drive | Optional. Save an OAuth client, then sign in with Google. |
-| Cloudflare | After `npx wrangler login`, create the D1 database, R2 bucket, queue and Vectorize index, and the tables. |
-| Deploy | Deploy, create the agent, upload secrets, deploy again and connect Telegram, in one click. |
-| Finish | Open the bot, send `/dashboard`, and add your clients. |
+Run it again any time to change a token, then press **Apply changes** on the Deploy step.
 
-Run `npm run setup` again any time to change a token, then press **Apply changes** on the Deploy step.
+## By hand
 
-The wizard listens on `127.0.0.1` only and needs the one-time link printed in your terminal.
+Every token should be read-only. Secrets go in `.dev.vars` (git-ignored); [configuration.md](configuration.md#secrets) lists them all.
 
-## Manual setup
+### 1. Telegram
 
-The rest of this page explains each step and how to do it without the wizard. Every token you create should be read-only. All secrets go in `.dev.vars` (copy it from `.dev.vars.example`).
+1. Put the bot token in `TELEGRAM_BOT_TOKEN`.
+2. Get your numeric user id from [@userinfobot](https://t.me/userinfobot) and put it in `OWNER_TELEGRAM_ID`.
+3. Set `TELEGRAM_WEBHOOK_SECRET` and `KB_MCP_SECRET` to two different random strings (`openssl rand -hex 32`).
 
-1. [Telegram bot](#1-telegram-bot)
-2. [Claude API key](#2-claude-api-key)
-3. [Integrations](#3-integrations)
-4. [Google Drive](#4-google-drive-optional) (optional)
-5. [Cloudflare resources](#5-cloudflare-resources)
-6. [Deploy](#6-deploy)
-7. [Add clients](#7-add-clients)
+### 2. Claude
 
-### 1. Telegram bot
+Put your API key in `ANTHROPIC_API_KEY`.
 
-1. In Telegram, message [@BotFather](https://t.me/BotFather), send `/newbot` and follow the prompts. Put the token in `TELEGRAM_BOT_TOKEN`.
-2. In @BotFather, open your bot's settings and turn on topics for private chats. The bot uses one topic per client.
-3. Get your numeric user id from [@userinfobot](https://t.me/userinfobot) and put it in `OWNER_TELEGRAM_ID`. Only this user can use the bot.
-4. Set `TELEGRAM_WEBHOOK_SECRET` and `KB_MCP_SECRET` to two different random strings:
-
-   ```bash
-   openssl rand -hex 32
-   ```
-
-### 2. Claude API key
-
-The bot uses the Claude API, never a Claude subscription login.
-
-1. If you have a Max, Ultra or Team plan, claim its monthly API credit by linking a Claude Console organization in your Claude billing settings ([how](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans)). Otherwise, add credit in the [Claude Console](https://platform.claude.com).
-2. In that Console organization, create an API key and put it in `ANTHROPIC_API_KEY`.
-
-### 3. Integrations
-
-Each integration is optional. Leave a token empty and the agent simply won't use that source.
+### 3. Integrations (optional)
 
 | Integration | Where to create the token | Permissions | Variable |
 | --- | --- | --- | --- |
 | Linear | Settings → Security & access → Personal API keys | Read | `LINEAR_API_KEY` |
 | Sentry | Settings → Auth Tokens | `org:read`, `project:read`, `event:read` | `SENTRY_TOKEN` |
-| GitHub | Settings → Developer settings → Fine-grained tokens | Contents, Issues, Metadata: read-only, on the repos you need | `GITHUB_TOKEN` |
+| GitHub | Settings → Developer settings → Fine-grained tokens | Contents, Issues, Metadata: read-only | `GITHUB_TOKEN` |
 | GitLab | User settings → Access tokens | `read_api`, `read_repository` | `GITLAB_TOKEN`, `GITLAB_HOST` |
 
 GitHub repositories are checked out into the agent's sandbox automatically. GitLab projects are downloaded by the agent with your token when needed.
 
 ### 4. Google Drive (optional)
 
-Drive lets the agent read your documents and lets the bot save each report as a Google Doc.
-
 1. In the [Google Cloud console](https://console.cloud.google.com), create a project and enable the **Google Drive API**.
-2. Under **Google Auth Platform**, configure the consent screen (External, add yourself as a test user), then **publish the app to production**. Apps left in testing get refresh tokens that expire after 7 days.
-3. Create an OAuth client of type **Desktop app**, and select **Use this client for an AI-powered agent**. Google's Drive MCP server requires it.
-4. Put the client id and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then run:
-
-   ```bash
-   npm run google:auth
-   ```
-
-   Open the printed link and sign in. The script saves `GOOGLE_REFRESH_TOKEN` to `.dev.vars`.
+2. Configure the consent screen (External), then **publish it to production**. Apps left in testing get refresh tokens that expire after 7 days.
+3. Create an OAuth client of type **Desktop app** and select **Use this client for an AI-powered agent**. Google's Drive MCP server requires it.
+4. Put the client id and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then run `npm run google:auth` and sign in. It saves `GOOGLE_REFRESH_TOKEN` to `.dev.vars`.
 
 The bot asks for read access to Drive and write access only to files it creates. Reports go to an **Ops Bot Reports** folder with one subfolder per client.
 
@@ -91,62 +85,20 @@ npx wrangler d1 create ops-bot
 npx wrangler r2 bucket create ops-bot-files
 npx wrangler queues create ops-bot-jobs
 npx wrangler vectorize create ops-bot-kb --dimensions=768 --metric=cosine
-npx wrangler vectorize create-metadata-index ops-bot-kb --property-name=namespace --type=string
-npx wrangler vectorize create-metadata-index ops-bot-kb --property-name=type --type=string
 ```
 
-Copy the `database_id` printed by `d1 create` into `wrangler.jsonc`, then create the tables:
-
-```bash
-npm run db:migrate
-```
+Copy the `database_id` printed by `d1 create` into `wrangler.jsonc`.
 
 ### 6. Deploy
 
-If your Cloudflare account has no `workers.dev` subdomain yet, pick one first in the Cloudflare dashboard under **Workers & Pages**.
-
-1. Deploy once to get your Worker's URL:
-
-   ```bash
-   npm run deploy
-   ```
-
-2. Put that URL (for example `https://ops-bot.you.workers.dev`) in `PUBLIC_URL` in `wrangler.jsonc`.
-3. Create the agent, its environment and its credential vault. This writes `AGENT_ID`, `ENVIRONMENT_ID` and `VAULT_ID` to `.dev.vars`:
-
-   ```bash
-   npm run agent:setup
-   ```
-
-4. Upload secrets, deploy again, and connect Telegram:
-
-   ```bash
-   npm run secrets:push
-   npm run deploy
-   npm run webhook:set
-   ```
+1. `npm run deploy` applies the database migrations and deploys. Put the Worker's URL in `PUBLIC_URL` in `wrangler.jsonc`.
+2. `npm run agent:setup` creates the agent and writes `AGENT_ID`, `ENVIRONMENT_ID` and `VAULT_ID` to `.dev.vars`.
+3. `npm run secrets:push`, then `npm run deploy` again, then `npm run webhook:set`.
 
 Send `/help` to your bot. It should answer.
 
-Re-run `npm run agent:setup` and `npm run secrets:push` whenever you change a token, the agent prompt in `agents/investigator/`, or `config/mcp-servers.json`.
+## Add clients
 
-### 7. Add clients
+Add clients in the dashboard under **Clients**. Each gets its own Telegram topic. You can also use `/client add acme Acme Corp` in Telegram, or keep them in `config/clients.json` (copy the example file) and run `npm run clients:sync`, then `/client topics`.
 
-Add clients in the dashboard (send `/dashboard` to the bot), or from Telegram:
-
-```
-/client add acme Acme Corp
-/client set acme repos github:acme/api, gitlab:acme/web
-/client set acme linear_teams ACME
-/client set acme sentry acme/api
-```
-
-Or keep them in a file: copy `config/clients.example.json` to `config/clients.json` (git-ignored), edit it, then:
-
-```bash
-npm run clients:sync
-```
-
-and send `/client topics` in Telegram to create the topics.
-
-You're ready: forward an issue into a client's topic and send `/investigate`.
+Then forward an issue into a client's topic and send `/investigate`.

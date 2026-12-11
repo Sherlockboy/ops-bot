@@ -1,6 +1,6 @@
 // One-time Google sign-in from the terminal. The setup wizard does the same in the browser.
 import { createServer } from "node:http";
-import { exchangeGoogleCode, googleAuthUrl } from "./google";
+import { exchangeGoogleCode, googleAuthUrl } from "../src/lib/google-oauth";
 import { fail, ok, readVars, requireVars, writeVars } from "./lib";
 
 const vars = readVars();

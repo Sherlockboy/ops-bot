@@ -1,18 +1,11 @@
 import type { Hono } from "hono";
 import { Db, type Client } from "../lib/db";
+import { parseList } from "../lib/text";
 import { telegram } from "../lib/telegram";
 import { Badge, Card, Empty, Field, Flash } from "../ui/components";
 import { back, flashOf, render, type AdminEnv } from "./app";
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{1,31}$/;
-
-/** Splits a textarea or comma list into trimmed values. */
-export function parseList(value: File | string | null): string[] {
-  return String(value ?? "")
-    .split(/[\n,]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
 
 async function createTopic(env: AdminEnv["Bindings"], name: string): Promise<number | null> {
   try {

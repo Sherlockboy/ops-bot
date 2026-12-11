@@ -56,8 +56,6 @@ export async function createResources(): Promise<StepLog> {
     ["R2 bucket", ["r2", "bucket", "create", BUCKET]],
     ["Queue", ["queues", "create", QUEUE]],
     ["Vectorize index", ["vectorize", "create", INDEX, "--dimensions=768", "--metric=cosine"]],
-    ["Index on namespace", ["vectorize", "create-metadata-index", INDEX, "--property-name=namespace", "--type=string"]],
-    ["Index on type", ["vectorize", "create-metadata-index", INDEX, "--property-name=type", "--type=string"]],
   ];
   for (const [label, args] of steps) {
     const r = await ensure(label, args);
@@ -70,13 +68,15 @@ export async function createResources(): Promise<StepLog> {
   setWranglerValue("database_id", id);
   lines.push(`✓ Wrote database_id to wrangler.jsonc`);
 
-  const migrate = await wrangler("d1", "migrations", "apply", DB, "--remote");
+  const migrate = await wrangler("d1", "migrations", "apply", "DB", "--remote");
   lines.push(`${migrate.ok ? "✓" : "✗"} Database tables`);
   return { ok: migrate.ok, log: migrate.ok ? lines.join("\n") : `${lines.join("\n")}\n\n${migrate.output}` };
 }
 
-/** Deploys the Worker and stores its URL as PUBLIC_URL. */
+/** Applies new database migrations, deploys the Worker, and stores its URL as PUBLIC_URL. */
 export async function deploy(): Promise<StepLog & { url?: string }> {
+  const migrate = await wrangler("d1", "migrations", "apply", "DB", "--remote");
+  if (!migrate.ok) return { ok: false, log: migrate.output };
   const r = await wrangler("deploy");
   const url = /https:\/\/[a-z0-9.-]+\.workers\.dev/i.exec(r.output)?.[0];
   if (r.ok && url) setWranglerValue("PUBLIC_URL", url);

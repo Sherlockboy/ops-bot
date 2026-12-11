@@ -1,5 +1,7 @@
 # ops-bot
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Sherlockboy/ops-bot)
+
 A Telegram bot for engineers who work with several clients. Forward a bug report or a CEO request, and a Claude agent investigates it: it checks your tickets, error logs, knowledge base and code, then sends back a short `report.md` you can hand to your coding agent.
 
 It runs on the Cloudflare Workers free tier and uses only Claude API credits, such as the monthly credit included with Claude Max, Ultra and Team plans. It never uses your Claude subscription limits.
@@ -35,15 +37,13 @@ See [docs/architecture.md](docs/architecture.md) for the details.
 
 ## Get started
 
-You need Node.js 20+, a Cloudflare account, a Telegram account, and a Claude Console API key with credit.
+You need a Cloudflare account, a Telegram account, and a Claude Console API key with credit.
 
-```bash
-git clone https://github.com/<you>/ops-bot && cd ops-bot
-npm install
-npm run setup
-```
+1. Press **Deploy to Cloudflare** above. Choose an `APP_SECRET` password when asked.
+2. Open `https://<your-worker>.workers.dev/admin` and enter that password.
+3. Follow the setup: paste your bot token, connect Telegram, claim the bot as its owner, paste your Claude key, add any integrations, and press **Create agent**.
 
-`npm run setup` opens a step-by-step wizard in your browser. It checks each token, creates the Cloudflare resources, deploys the bot and connects Telegram. It takes about 20 minutes. [docs/setup.md](docs/setup.md) explains each step and how to do it by hand.
+It takes about 15 minutes, all in the browser. Prefer the terminal? `npm run setup` does the same from a clone of the repo. [docs/setup.md](docs/setup.md) covers both, and how to do each step by hand.
 
 ## Commands
 

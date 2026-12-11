@@ -5,10 +5,17 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // The web setup bundles the agent's prompt and skill as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
 
-  // `npm run setup` creates these resources and fills in database_id and PUBLIC_URL.
+  // The Deploy to Cloudflare button (or `npm run setup`) creates these and fills in database_id.
   "d1_databases": [
-    { "binding": "DB", "database_name": "ops-bot", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" },
+    {
+      "binding": "DB",
+      "database_name": "ops-bot",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
   ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "ops-bot-files" }],
   "vectorize": [{ "binding": "VECTORS", "index_name": "ops-bot-kb" }],
@@ -28,7 +35,7 @@
   "triggers": { "crons": ["7 * * * *", "0 4 * * *"] },
 
   "vars": {
-    "PUBLIC_URL": "https://ops-bot.YOUR_SUBDOMAIN.workers.dev",
+    "PUBLIC_URL": "",
     "MODEL_ASK": "claude-sonnet-5-5",
     "MODEL_FAST": "claude-haiku-5-5",
     "MODEL_DEEP": "claude-opus-5-5",

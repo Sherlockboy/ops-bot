@@ -3,8 +3,8 @@ import { COMMANDS } from "../src/commands/help";
 import { fail, ok, readVars, requireVars, wranglerVars } from "./lib";
 
 const vars = { ...wranglerVars(), ...readVars() };
-requireVars(vars, "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "PUBLIC_URL");
-if (vars.PUBLIC_URL!.includes("YOUR_SUBDOMAIN")) fail("Set PUBLIC_URL in wrangler.jsonc to your Worker's URL.");
+requireVars(vars, "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET");
+if (!vars.PUBLIC_URL) fail("Set PUBLIC_URL in wrangler.jsonc to your Worker's URL.");
 
 async function call(method: string, body: unknown) {
   const res = await fetch(`https://api.telegram.org/bot${vars.TELEGRAM_BOT_TOKEN}/${method}`, {

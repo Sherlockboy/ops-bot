@@ -2,13 +2,24 @@ import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Child } from "hono/jsx";
 import type { Env } from "../env";
-import { consumeLoginToken, createSession, SESSION_COOKIE, SESSION_TTL_MS, signingKey, verifySession } from "../lib/session";
+import { safeEqual } from "../lib/security";
+import { isConfigured } from "../lib/settings";
+import {
+  consumeLoginToken,
+  createSession,
+  SESSION_COOKIE,
+  SESSION_TTL_MS,
+  sessionSecret,
+  signingKey,
+  verifySession,
+} from "../lib/session";
 import { BarePage, Card, Icon, Page, type NavItem } from "../ui/components";
 import { HTMX_JS } from "../ui/htmx";
 import { caseRoutes } from "./cases";
 import { clientRoutes } from "./clients";
 import { kbRoutes } from "./kb";
 import { overview } from "./overview";
+import { setupRoutes } from "./setup";
 import { usageRoutes } from "./usage";
 
 export type AdminEnv = { Bindings: Env };
@@ -20,6 +31,7 @@ const NAV: NavItem[] = [
   { href: "/admin/cases", label: "Cases", icon: "inbox", key: "c" },
   { href: "/admin/kb", label: "Knowledge base", icon: "book", key: "k" },
   { href: "/admin/usage", label: "Usage", icon: "chart", key: "u" },
+  { href: "/admin/setup", label: "Settings", icon: "gear", key: "s" },
 ];
 
 /**
@@ -85,7 +97,7 @@ export function adminApp() {
   app.use(async (c, next) => {
     await next();
     c.header("X-Frame-Options", "DENY");
-    c.header("Referrer-Policy", "no-referrer");
+    c.header("Referrer-Policy", "same-origin");
     c.header("Cache-Control", "no-store");
   });
 
@@ -118,24 +130,31 @@ export function adminApp() {
     if (!token || !(await consumeLoginToken(c.env.DB, token))) {
       return bare(c, "Link expired", <LoginHelp message="This link has expired or was already used." />, 401);
     }
-    const session = await createSession(await signingKey(c.env.TELEGRAM_WEBHOOK_SECRET));
-    setCookie(c, SESSION_COOKIE, session, {
-      path: "/admin",
-      httpOnly: true,
-      secure: true,
-      sameSite: "Lax",
-      maxAge: SESSION_TTL_MS / 1000,
-    });
+    await startSession(c);
     return c.redirect("/admin", 303);
+  });
+
+  // First-time setup: until an owner is claimed, APP_SECRET (chosen when deploying) unlocks the dashboard.
+  app.post("/setup/login", async (c) => {
+    if (c.env.OWNER_TELEGRAM_ID || !c.env.APP_SECRET) return c.redirect("/admin", 303);
+    if (!sameOrigin(c)) return c.text("Cross-origin request blocked", 403);
+    const password = String((await c.req.formData()).get("password") ?? "");
+    if (!safeEqual(password, c.env.APP_SECRET)) {
+      await new Promise((r) => setTimeout(r, 1000)); // slow down guessing
+      return bare(c, "Set up", <SetupLogin env={c.env} message="That isn't the APP_SECRET you chose when deploying." />, 401);
+    }
+    await startSession(c);
+    return c.redirect("/admin/setup", 303);
   });
 
   // Everything else needs a valid session, and writes must come from this origin.
   app.use(async (c, next) => {
-    const key = await signingKey(c.env.TELEGRAM_WEBHOOK_SECRET);
+    if (!sessionSecret(c.env)) return bare(c, "Set up", <SetupLogin env={c.env} />, 401);
+    const key = await signingKey(sessionSecret(c.env));
     if (!(await verifySession(key, getCookie(c, SESSION_COOKIE)))) {
-      return bare(c, "Log in", <LoginHelp />, 401);
+      return c.env.OWNER_TELEGRAM_ID ? bare(c, "Log in", <LoginHelp />, 401) : bare(c, "Set up", <SetupLogin env={c.env} />, 401);
     }
-    if (c.req.method !== "GET" && c.req.header("origin") !== new URL(c.req.url).origin) {
+    if (c.req.method !== "GET" && !sameOrigin(c)) {
       return c.text("Cross-origin request blocked", 403);
     }
     await next();
@@ -146,7 +165,8 @@ export function adminApp() {
     return bare(c, "Logged out", <LoginHelp message="You are logged out." />);
   });
 
-  app.get("/", overview);
+  app.get("/", async (c) => (isConfigured(c.env) && c.env.AGENT_ID ? overview(c) : c.redirect("/admin/setup")));
+  setupRoutes(app);
   clientRoutes(app);
   caseRoutes(app);
   kbRoutes(app);
@@ -168,6 +188,51 @@ export function adminApp() {
   });
 
   return app;
+}
+
+/** Write requests must come from this site: matching Origin, or the browser's Sec-Fetch-Site header. */
+function sameOrigin(c: AdminContext): boolean {
+  const origin = c.req.header("origin");
+  if (origin && origin !== "null") return origin === new URL(c.req.url).origin;
+  return c.req.header("sec-fetch-site") === "same-origin";
+}
+
+async function startSession(c: AdminContext) {
+  const session = await createSession(await signingKey(sessionSecret(c.env)));
+  setCookie(c, SESSION_COOKIE, session, {
+    path: "/admin",
+    httpOnly: true,
+    secure: true,
+    sameSite: "Lax",
+    maxAge: SESSION_TTL_MS / 1000,
+  });
+}
+
+function SetupLogin({ env, message }: { env: AdminEnv["Bindings"]; message?: string }) {
+  if (!env.APP_SECRET) {
+    return (
+      <Card>
+        <h1>Not set up yet</h1>
+        <p class="sub" style="margin:8px 0 0">
+          This deployment has no <code>APP_SECRET</code>. Add it as a secret in the Cloudflare dashboard (Worker → Settings →
+          Variables and Secrets), or set the bot up from your computer with <code>npm run setup</code>.
+        </p>
+      </Card>
+    );
+  }
+  return (
+    <Card>
+      <h1>Set up ops-bot</h1>
+      <p class="sub" style="margin:4px 0 14px">
+        Enter the <code>APP_SECRET</code> you chose when deploying. It's only needed until you connect your Telegram account.
+      </p>
+      {message && <p class="result bad">{message}</p>}
+      <form method="post" action="/admin/setup/login" class="stack">
+        <input type="password" name="password" placeholder="APP_SECRET" autocomplete="current-password" required autofocus />
+        <button style="justify-content:center">Continue</button>
+      </form>
+    </Card>
+  );
 }
 
 function LoginHelp({ message }: { message?: string }) {

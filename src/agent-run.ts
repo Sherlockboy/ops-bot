@@ -7,6 +7,7 @@ import { Db, type Run } from "./lib/db";
 import { ensureFolder, googleEnabled, uploadMarkdownAsDoc } from "./lib/google";
 import { addKbItem } from "./lib/kb";
 import { centsToUsd } from "./lib/pricing";
+import { withSettings } from "./lib/settings";
 import { edit, sendFile, toBase64, type Target } from "./lib/telegram";
 
 const POLL_MS = 15_000;
@@ -42,19 +43,27 @@ export interface StartOptions {
  * the session. A hard deadline deletes it no matter what.
  */
 export class AgentRun extends DurableObject<Env> {
+  /** env with saved settings applied; set at the start of every entry point. */
+  private cfg!: Env;
+
+  private async load() {
+    this.cfg = await withSettings(this.env);
+  }
+
   private get db() {
-    return Db.from(this.env);
+    return Db.from(this.cfg);
   }
 
   private get api() {
-    return anthropic(this.env);
+    return anthropic(this.cfg);
   }
 
   private minutes(name: "SESSION_MAX_MINUTES" | "SESSION_DELETE_MINUTES") {
-    return Number(this.env[name]) * 60_000;
+    return Number(this.cfg[name]) * 60_000;
   }
 
   async start(runId: string, opts: StartOptions = {}) {
+    await this.load();
     const run = (await this.db.run(runId))!;
     const kase = (await this.db.getCase(run.case_id!))!;
     const client = (await this.db.client(run.client_slug!))!;
@@ -65,34 +74,34 @@ export class AgentRun extends DurableObject<Env> {
       kase,
       items,
       hint: opts.hint,
-      gitlabHost: this.env.GITLAB_HOST,
-      maxMinutes: Number(this.env.SESSION_MAX_MINUTES),
+      gitlabHost: this.cfg.GITLAB_HOST,
+      maxMinutes: Number(this.cfg.SESSION_MAX_MINUTES),
     });
 
     const images: Anthropic.Beta.Sessions.BetaManagedAgentsImageBlock[] = [];
     for (const item of items.filter((i) => i.kind === "photo" && i.r2_key).slice(-MAX_IMAGES)) {
-      const obj = await this.env.FILES.get(item.r2_key!);
+      const obj = await this.cfg.FILES.get(item.r2_key!);
       if (!obj) continue;
       const data = toBase64(await obj.arrayBuffer());
       images.push({ type: "image", source: { type: "base64", media_type: item.media_type ?? "image/jpeg", data } });
     }
 
-    const github = this.env.GITHUB_TOKEN ? parseRepos(client.repos).filter((r) => r.host === "github") : [];
+    const github = this.cfg.GITHUB_TOKEN ? parseRepos(client.repos).filter((r) => r.host === "github") : [];
 
     const session = await this.api.beta.sessions.create({
-      agent: opts.model ? { type: "agent_with_overrides", id: this.env.AGENT_ID, model: opts.model } : this.env.AGENT_ID,
-      environment_id: this.env.ENVIRONMENT_ID,
-      vault_ids: [this.env.VAULT_ID],
+      agent: opts.model ? { type: "agent_with_overrides", id: this.cfg.AGENT_ID, model: opts.model } : this.cfg.AGENT_ID,
+      environment_id: this.cfg.ENVIRONMENT_ID,
+      vault_ids: [this.cfg.VAULT_ID],
       title: `Case #${kase.id} · ${client.name}`,
       metadata: { app: "ops-bot", run_id: runId },
       budget: {
         type: "limit",
-        max_list_cost: { amount: String(Math.round(Number(this.env.SESSION_BUDGET_USD) * 100)), currency: "USD" },
+        max_list_cost: { amount: String(Math.round(Number(this.cfg.SESSION_BUDGET_USD) * 100)), currency: "USD" },
       },
       resources: github.map((r) => ({
         type: "github_repository" as const,
         url: `https://github.com/${r.path}`,
-        authorization_token: this.env.GITHUB_TOKEN,
+        authorization_token: this.cfg.GITHUB_TOKEN,
         mount_path: `${REPO_MOUNT}/${r.path.split("/").pop()}`,
       })),
       initial_events: [{ type: "user.message", content: [{ type: "text", text: brief }, ...images] }],
@@ -119,6 +128,7 @@ export class AgentRun extends DurableObject<Env> {
 
   /** Called by /stop: ends the run and deletes the session. */
   async stop() {
+    await this.load();
     const state = await this.ctx.storage.get<State>("state");
     if (!state || state.phase === "done") return;
     state.errors.push("Stopped by user");
@@ -126,6 +136,7 @@ export class AgentRun extends DurableObject<Env> {
   }
 
   async alarm() {
+    await this.load();
     const state = await this.ctx.storage.get<State>("state");
     if (!state || state.phase === "done") return;
 
@@ -225,15 +236,15 @@ export class AgentRun extends DurableObject<Env> {
     const title = `Case ${kase.id} · ${client.name} · ${date}`;
 
     const r2Key = `reports/${kase.id}/${run.id}.md`;
-    await this.env.FILES.put(r2Key, markdown, { httpMetadata: { contentType: "text/markdown" } });
+    await this.cfg.FILES.put(r2Key, markdown, { httpMetadata: { contentType: "text/markdown" } });
 
     let driveUrl: string | undefined;
     let driveId: string | null = null;
-    if (googleEnabled(this.env)) {
+    if (googleEnabled(this.cfg)) {
       try {
-        const root = await ensureFolder(this.env, "Ops Bot Reports");
-        const folderId = await ensureFolder(this.env, client.name, root);
-        const doc = await uploadMarkdownAsDoc(this.env, { name: title, markdown, folderId });
+        const root = await ensureFolder(this.cfg, "Ops Bot Reports");
+        const folderId = await ensureFolder(this.cfg, client.name, root);
+        const doc = await uploadMarkdownAsDoc(this.cfg, { name: title, markdown, folderId });
         driveUrl = doc.url;
         driveId = doc.id;
       } catch (e) {
@@ -241,7 +252,7 @@ export class AgentRun extends DurableObject<Env> {
       }
     }
 
-    await addKbItem(this.env, { namespace: client.slug, type: "report", title, body: markdown, source_url: driveUrl ?? null });
+    await addKbItem(this.cfg, { namespace: client.slug, type: "report", title, body: markdown, source_url: driveUrl ?? null });
     await this.db.updateRun(run.id, {
       status: "done",
       report_r2_key: r2Key,
@@ -256,7 +267,7 @@ export class AgentRun extends DurableObject<Env> {
     const caption = [`📄 Case #${kase.id} · ${client.name}`, reportSummary(markdown), driveUrl && `Google Doc: ${driveUrl}`]
       .filter(Boolean)
       .join("\n\n");
-    await sendFile(this.env, target(run), { name: `case-${kase.id}-report.md`, content: markdown }, caption, {
+    await sendFile(this.cfg, target(run), { name: `case-${kase.id}-report.md`, content: markdown }, caption, {
       inline_keyboard: [
         [
           { text: "Dig deeper", callback_data: `deep:${kase.id}` },
@@ -347,7 +358,7 @@ export class AgentRun extends DurableObject<Env> {
 
   private async updateStatus(run: Run, text: string) {
     if (run.chat_id && run.status_message_id) {
-      await edit(this.env, run.chat_id, run.status_message_id, `Case #${run.case_id} · ${text}`).catch(() => undefined);
+      await edit(this.cfg, run.chat_id, run.status_message_id, `Case #${run.case_id} · ${text}`).catch(() => undefined);
     }
   }
 }

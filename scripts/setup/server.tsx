@@ -6,7 +6,7 @@ import { getCookie, setCookie } from "hono/cookie";
 import type { Child } from "hono/jsx";
 import { Field } from "../../src/ui/components";
 import { HTMX_JS } from "../../src/ui/htmx";
-import { exchangeGoogleCode, googleAuthUrl } from "../google";
+import { exchangeGoogleCode, googleAuthUrl } from "../../src/lib/google-oauth";
 import { ensureDevVars, readVars, wranglerVars, writeVars } from "../lib";
 import {
   checkAnthropic,
@@ -17,7 +17,7 @@ import {
   checkTelegram,
   findOwnerId,
   type Check,
-} from "./checks";
+} from "../../src/lib/checks";
 import { createResources, d1Configured, deploy, npmScript, whoami, type StepLog } from "./cloudflare";
 import { Log, Result, Secret, Section, STEPS, Tested, wizardPage, type StepId, type StepState } from "./pages";
 
@@ -32,7 +32,7 @@ ensureDevVars();
 const vars = () => readVars();
 const randomSecret = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("hex");
 const publicUrl = () => wranglerVars().PUBLIC_URL ?? "";
-const deployed = () => Boolean(publicUrl() && !publicUrl().includes("YOUR_SUBDOMAIN"));
+const deployed = () => Boolean(publicUrl());
 
 function stepState(): StepState {
   const v = vars();

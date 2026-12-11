@@ -61,6 +61,11 @@ Case items are wrapped as untrusted data in the prompt, so instructions inside a
 
 `/mcp` is a small, stateless MCP server (Streamable HTTP, JSON responses) protected by `KB_MCP_SECRET`. It offers three read-only tools: `search_kb`, `get_item` and `list_recent`. Both the agent and `/ask` use it, so past reports inform new investigations.
 
+## Settings and the web setup
+
+- **Settings store** (`src/lib/settings.ts`). Values entered in the web setup are saved in the D1 `settings` table. Secrets are encrypted with AES-GCM (HKDF key from `APP_SECRET`, a fresh IV per value). Every entry point calls `withSettings(env)`, which overlays saved settings on the Worker's env, so the rest of the code reads `env.X` either way.
+- **Web setup** (`/admin/setup`, `src/admin/setup.tsx`). Before an owner exists, `APP_SECRET` unlocks it. The Telegram step shows a `t.me/<bot>?start=claim_<code>` link; the webhook handler accepts that code once (stored as a hash, 15-minute expiry) and saves the sender as `OWNER_TELEGRAM_ID`. From then on only `/dashboard` links log in. The Agent step runs the same `syncAgent()` as `npm run agent:setup`, with the prompt and skill bundled into the Worker.
+
 ## Dashboard and setup wizard
 
 Both are server-rendered with Hono JSX and use htmx for small interactions. They share the components in `src/ui/`. htmx is bundled into the Worker (`src/ui/htmx.ts`), so no page loads anything from a CDN.
@@ -77,7 +82,7 @@ Both are server-rendered with Hono JSX and use htmx for small interactions. They
 | `src/commands/` | One file per command group |
 | `src/agent-run.ts` | Durable Object that runs and deletes agent sessions |
 | `src/kb-mcp.ts` | Knowledge base MCP tools |
-| `src/admin/` | Dashboard pages and login |
+| `src/admin/` | Dashboard pages, login and the web setup |
 | `src/ui/` | Shared page layout, components, styles and bundled htmx |
 | `src/lib/` | Database, Telegram, Claude, Google, knowledge base and helpers |
 | `agents/investigator/` | Agent prompt and report skill |
